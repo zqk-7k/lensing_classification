@@ -149,3 +149,36 @@ every searched pair then has dt <= T. Applied to the registered bf16 scores of `
 `v2info` and `early` on ET (`data_v3_ET2`) and O4, comparisons in `compare_tdc/` (`pi_tdc` vs `pi`,
 `cqt_tdc`, `v2info_tdc`, `early_tdc`; `pi_s43_tdc` vs `cqt_tdc`). Both versions are reported; for O4 the
 corrected one is the one the text relies on, flagged as a post-hoc correction.
+
+## Addendum 6, 2026-11-26 (before any score of an unlensed-unlensed pair was computed)
+
+Decided after the registered results were read; the registered numbers stay in `RESULTS_V3.md`
+unchanged and the numbers below are reported next to them, whatever they are.
+
+**Background of unlensed pairs.** In a catalog in which a fraction f of the events is lensed, the
+unrelated pairs are unlensed-unlensed, lensed-unlensed and lensed-lensed in the proportion
+(1 - f)^2 : 2 f (1 - f) : f^2; for f of order 1e-3 almost all of them are unlensed-unlensed. The
+registered background (70 % lensed-lensed, 30 % lensed-unlensed) does not have that composition, and
+lensed images differ from unlensed events in S/N. The background of the reported operating points
+therefore becomes pairs of unlensed events:
+
+- `build_uu_manifests.py`: the registered positives and the registered calibration/evaluation split
+  of the unlensed events (the split file of the registered manifests), with 100 000 distinct unordered
+  pairs of unlensed events per partition as background, drawn within ten blocks of unlensed events
+  (seed 20261126). An unordered pair appears once.
+- Scoring with the unchanged `infer_v3.py` (bf16, the registered setting) for every trained model of
+  ET (`data_v3_ET2`) and O4, and the unchanged frozen analysis through `compare_v3.py`, with the
+  registered comparisons (`pi` vs `v2info`, `cqt`, `early`; second seeds; `pi` vs `pi3A` at ET).
+  Time-delay versions use T from the searched catalog (`combine_td.py --span-from 0228`, the corrected
+  statistic of Addendum 5) for every model.
+- **All pairs** (`score_all_pairs.py`, `analyze_all_pairs.py`; `pi`-type models only, whose score is a
+  function of two per-event embeddings): every unlensed pair of the calibration partition sets the
+  thresholds (ET 4.5 million pairs, O4 2.9 million) and every unlensed pair of the evaluation partition
+  measures the achieved false-positive probability (ET 24.5 million, O4 15.7 million), in fp32.
+  Thresholds at P_f = 1e-2, 1e-3 (primary), 1e-4 and 1e-5 from the calibration quantiles, as registered.
+  Efficiency intervals: bootstrap over the ten source blocks of the positives, as registered. The same
+  run scores every pair of unrelated lensed images and every lensed-unlensed pair, so that the
+  false-positive probability at each threshold is reported per pair type.
+
+What has been seen at this point: the registered scores of the mixed background, including its
+lensed-unlensed part. No unlensed-unlensed pair has been scored by any model.
