@@ -1,11 +1,11 @@
 {
-  "run_dir": "/root/autodl-tmp/apjs_rev/work_v3_O4/runs/pi_seed42",
+  "run_dir": "work_v3_O4/runs/pi_seed42",
   "checkpoint": "best.pt",
   "checkpoint_step": 39000,
   "val_auc": 0.9694980979820172,
   "checkpoint_sha256": "2ec9caae4c379f4a89c803d401e147dd7686d007e7da9c59fb6e7434963d8141",
   "variant": "pi",
-  "root": "/root/autodl-tmp/apjs_rev/data_v3_O4",
+  "root": "data_v3_O4",
   "precision": "fp32",
   "counts": {
     "calibration_lensed_ids": 1200,

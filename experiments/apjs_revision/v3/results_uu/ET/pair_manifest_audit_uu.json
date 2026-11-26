@@ -4,7 +4,7 @@
   "blocks": 10,
   "background": "unlensed-unlensed, unordered, distinct",
   "background_per_partition": 100000,
-  "registered_manifests": "/root/autodl-tmp/apjs_rev/work_v3_ET2/manifests",
+  "registered_manifests": "work_v3_ET2/manifests",
   "split_sha256": "d9ee73820a3f1c8566fbb9c160f2a57b32687026244ec46f3823432db53c3a0c",
   "products": {
     "0228_sis_calibration_pairs.csv.gz": {

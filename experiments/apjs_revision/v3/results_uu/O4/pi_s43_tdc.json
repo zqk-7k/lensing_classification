@@ -1,5 +1,5 @@
 {
- "scores": "/root/autodl-tmp/apjs_rev/work_v3_O4/allpairs/pi_s43_allpairs_0228_sis.npz",
+ "scores": "work_v3_O4/allpairs/pi_s43_allpairs_0228_sis.npz",
  "statistic": "logit + time-delay log ratio (T from the searched catalog)",
  "counts": {
   "calibration_unlensed_pairs": 2878800,
