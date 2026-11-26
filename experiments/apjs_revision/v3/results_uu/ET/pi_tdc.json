@@ -1,0 +1,121 @@
+{
+ "scores": "/root/autodl-tmp/apjs_rev/work_v3_ET2/allpairs/pi_allpairs_0228_sis.npz",
+ "statistic": "logit + time-delay log ratio (T from the searched catalog)",
+ "counts": {
+  "calibration_unlensed_pairs": 4498500,
+  "evaluation_unlensed_pairs": 24496500,
+  "evaluation_lensed_pairs": 3500,
+  "evaluation_lensed_lensed_pairs": 24493000,
+  "evaluation_lensed_unlensed_pairs": 49000000
+ },
+ "auc_vs_unlensed_pairs": 0.9960316827068589,
+ "operating_points": {
+  "0.01": {
+   "threshold_logit": 3.8362534046173096,
+   "calibration_pairs_above": 44985,
+   "efficiency": 0.876,
+   "efficiency_ci": [
+    0.8657142857142858,
+    0.8874285714285715
+   ],
+   "achieved_fpp": 0.009640315963504991,
+   "evaluation_pairs_above": 236154,
+   "fpp_ci": [
+    0.009441939371630625,
+    0.009862900428801735
+   ],
+   "fpp_lensed_lensed": 0.007426774996937901,
+   "fpp_lensed_unlensed": 0.007342020408163266
+  },
+  "0.001": {
+   "threshold_logit": 6.263634204864502,
+   "calibration_pairs_above": 4499,
+   "efficiency": 0.5148571428571429,
+   "efficiency_ci": [
+    0.5025714285714286,
+    0.5271428571428571
+   ],
+   "achieved_fpp": 0.0009415222582817953,
+   "evaluation_pairs_above": 23064,
+   "fpp_ci": [
+    0.0009198948231041179,
+    0.0009591723582864587
+   ],
+   "fpp_lensed_lensed": 0.0010065733066590454,
+   "fpp_lensed_unlensed": 0.0008631632653061225
+  },
+  "0.0001": {
+   "threshold_logit": 7.847723960876465,
+   "calibration_pairs_above": 450,
+   "efficiency": 0.23742857142857143,
+   "efficiency_ci": [
+    0.2257142857142857,
+    0.25
+   ],
+   "achieved_fpp": 8.923723797277161e-05,
+   "evaluation_pairs_above": 2186,
+   "fpp_ci": [
+    8.121151741821685e-05,
+    9.562803450382658e-05
+   ],
+   "fpp_lensed_lensed": 0.0001220756950965582,
+   "fpp_lensed_unlensed": 9.259183673469388e-05
+  },
+  "1e-05": {
+   "threshold_logit": 9.126792907714844,
+   "calibration_pairs_above": 45,
+   "efficiency": 0.10142857142857142,
+   "efficiency_ci": [
+    0.09057142857142857,
+    0.11171428571428571
+   ],
+   "achieved_fpp": 8.69511971097912e-06,
+   "evaluation_pairs_above": 213,
+   "fpp_ci": [
+    6.859298636714396e-06,
+    1.0737155754191219e-05
+   ],
+   "fpp_lensed_lensed": 1.1962601559629282e-05,
+   "fpp_lensed_unlensed": 9.306122448979593e-06
+  }
+ },
+ "fixed_efficiency": {
+  "0.5": {
+   "threshold_logit": 6.328110218048096,
+   "efficiency": 0.5048571428571429,
+   "fpp": 0.0008713897903782173,
+   "fpp_lensed_lensed": 0.0009403094761768669,
+   "fpp_lensed_unlensed": 0.000801
+  },
+  "0.8": {
+   "threshold_logit": 4.467918872833252,
+   "efficiency": 0.8094285714285714,
+   "fpp": 0.005953544383891576,
+   "fpp_lensed_lensed": 0.004997060384599681,
+   "fpp_lensed_unlensed": 0.0047455306122448975
+  },
+  "0.9": {
+   "threshold_logit": 3.3000664710998535,
+   "efficiency": 0.9174285714285715,
+   "fpp": 0.01360741330394138,
+   "fpp_lensed_lensed": 0.009813252766096436,
+   "fpp_lensed_unlensed": 0.01003665306122449
+  },
+  "0.95": {
+   "threshold_logit": 2.464446544647217,
+   "efficiency": 0.958,
+   "fpp": 0.02115240952789174,
+   "fpp_lensed_lensed": 0.013909443514473523,
+   "fpp_lensed_unlensed": 0.014942755102040817
+  },
+  "0.99": {
+   "threshold_logit": 0.12976908683776855,
+   "efficiency": 0.9951428571428571,
+   "fpp": 0.047460902577919295,
+   "fpp_lensed_lensed": 0.026073327073041278,
+   "fpp_lensed_unlensed": 0.031169102040816327
+  }
+ },
+ "bootstrap_replicates": 10000,
+ "seed": 20261126
+}

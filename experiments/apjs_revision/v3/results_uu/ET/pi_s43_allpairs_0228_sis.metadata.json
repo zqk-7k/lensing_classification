@@ -1,0 +1,24 @@
+{
+  "run_dir": "/root/autodl-tmp/apjs_rev/work_v3_ET/runs/pi_seed43",
+  "checkpoint": "best.pt",
+  "checkpoint_step": 40000,
+  "val_auc": 0.9932199880972076,
+  "checkpoint_sha256": "c3df544a7913205b9ecf1aa32f170cacb7f00745ac3b804a29580b7b6e209a8a",
+  "variant": "pi",
+  "root": "/root/autodl-tmp/apjs_rev/data_v3_ET2",
+  "precision": "fp32",
+  "counts": {
+    "calibration_lensed_ids": 1500,
+    "calibration_unlensed_ids": 3000,
+    "calibration_pos": 1500,
+    "calibration_uu": 4498500,
+    "calibration_ll": 4498500,
+    "calibration_lu": 9000000,
+    "evaluation_lensed_ids": 3500,
+    "evaluation_unlensed_ids": 7000,
+    "evaluation_pos": 3500,
+    "evaluation_uu": 24496500,
+    "evaluation_ll": 24496500,
+    "evaluation_lu": 49000000
+  }
+}
