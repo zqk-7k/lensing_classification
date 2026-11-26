@@ -1,0 +1,11 @@
+{
+  "run_dir": "/root/autodl-tmp/apjs_rev/work_v3_ET/runs/pi_seed42",
+  "checkpoint": "best.pt",
+  "checkpoint_step": 35000,
+  "val_auc": 0.9953991983062106,
+  "checkpoint_sha256": "f05f58c3ec97c4e7573400417dc159bdc67446f6881b21ee996f97a27476bf24",
+  "manifest_dir": "/root/autodl-tmp/apjs_rev/work_v3_ET2/manifests_nfw_uu",
+  "symmetrized": false,
+  "rows": 204990,
+  "precision": "bf16"
+}

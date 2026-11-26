@@ -1,0 +1,170 @@
+{
+  "status": "complete",
+  "bootstrap_replicates": 10000,
+  "seed": 20260711,
+  "unified_predictions": {
+    "nfw": {
+      "path": "/root/autodl-tmp/apjs_rev/work_v3_ET2/compare_nfw_uu/pi_s43_vs_cqt/core/unified_predictions_0228_nfw.csv.gz",
+      "sha256": "2b9cbcc2c2dae209f83577a7acc3d76cba25e11bd0bed399d7e3783cda42331b"
+    }
+  },
+  "results": {
+    "nfw": {
+      "thresholds": {
+        "pi_resnet": {
+          "0.01": 0.9770226300899744,
+          "0.001": 0.9955316157335088,
+          "0.0001": 0.998451238905712
+        },
+        "cqt_deit": {
+          "0.01": 0.93096207182521,
+          "0.001": 0.9500414759334156,
+          "0.0001": 0.9566342012360932
+        }
+      },
+      "models": {
+        "pi_resnet": {
+          "auc": 0.9994464614944174,
+          "average_precision": 0.9847249060516343,
+          "accuracy_at_0.5": 0.9331355743866735,
+          "operating_points": {
+            "0.01": {
+              "threshold": 0.9770226300899744,
+              "achieved_fpp": 0.00925,
+              "hard_fpp": NaN,
+              "easy_fpp": NaN,
+              "efficiency": 0.9902662467792729,
+              "fpp_ci": [
+                0.008461125890434927,
+                0.010084423174094167
+              ],
+              "efficiency_ci": [
+                0.9873961615582928,
+                0.9931310818546079
+              ]
+            },
+            "0.001": {
+              "threshold": 0.9955316157335088,
+              "achieved_fpp": 0.00103,
+              "hard_fpp": NaN,
+              "easy_fpp": NaN,
+              "efficiency": 0.8972230174634984,
+              "fpp_ci": [
+                0.0008509439095503565,
+                0.0011950201380577633
+              ],
+              "efficiency_ci": [
+                0.8885386819484241,
+                0.9066971951917573
+              ]
+            },
+            "0.0001": {
+              "threshold": 0.998451238905712,
+              "achieved_fpp": 0.00016,
+              "hard_fpp": NaN,
+              "easy_fpp": NaN,
+              "efficiency": 0.7271686229602061,
+              "fpp_ci": [
+                0.00010003181013123047,
+                0.00021946483501901842
+              ],
+              "efficiency_ci": [
+                0.7099074340368421,
+                0.7448453608247423
+              ]
+            }
+          }
+        },
+        "cqt_deit": {
+          "auc": 0.9984228757515029,
+          "average_precision": 0.9607956480577555,
+          "accuracy_at_0.5": 0.9265071067608437,
+          "operating_points": {
+            "0.01": {
+              "threshold": 0.93096207182521,
+              "achieved_fpp": 0.00935,
+              "hard_fpp": NaN,
+              "easy_fpp": NaN,
+              "efficiency": 0.9650730031491555,
+              "fpp_ci": [
+                0.008769693517042895,
+                0.009972327117169838
+              ],
+              "efficiency_ci": [
+                0.9587864911276474,
+                0.9713549126324835
+              ]
+            },
+            "0.001": {
+              "threshold": 0.9500414759334156,
+              "achieved_fpp": 0.00093,
+              "hard_fpp": NaN,
+              "easy_fpp": NaN,
+              "efficiency": 0.7892928714572001,
+              "fpp_ci": [
+                0.000746024631412634,
+                0.001144258070414522
+              ],
+              "efficiency_ci": [
+                0.7773325701202061,
+                0.8002289639381798
+              ]
+            },
+            "0.0001": {
+              "threshold": 0.9566342012360932,
+              "achieved_fpp": 8e-05,
+              "hard_fpp": NaN,
+              "easy_fpp": NaN,
+              "efficiency": 0.19839679358717435,
+              "fpp_ci": [
+                2.0016518649640264e-05,
+                0.00014093155759570763
+              ],
+              "efficiency_ci": [
+                0.18241695303550973,
+                0.2145922746781116
+              ]
+            }
+          }
+        }
+      },
+      "paired": {
+        "mcnemar_b_pi_only_correct": 3662,
+        "mcnemar_c_cqt_only_correct": 2976,
+        "mcnemar_exact_pvalue": 3.929553261067075e-17,
+        "auc_difference_pi_minus_cqt": 0.0010235857429145012,
+        "block_auc_difference_ci": [
+          0.0008228733368495879,
+          0.0011908501734101214
+        ],
+        "efficiency_difference": {
+          "0.01": {
+            "point": 0.025193243630117435,
+            "ci": [
+              0.018020594965675096,
+              0.03206412825651306
+            ]
+          },
+          "0.001": {
+            "point": 0.10793014600629836,
+            "ci": [
+              0.09476095047237332,
+              0.12103004291845487
+            ]
+          },
+          "0.0001": {
+            "point": 0.5287718293730318,
+            "ci": [
+              0.4979965655409273,
+              0.5573676680972818
+            ]
+          }
+        }
+      }
+    }
+  },
+  "snr_matched": {
+    "status": "skipped",
+    "reason": "requires both sis and pm"
+  }
+}
