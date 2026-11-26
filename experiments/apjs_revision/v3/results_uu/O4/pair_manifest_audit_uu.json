@@ -1,0 +1,28 @@
+{
+  "status": "pass",
+  "seed": 20261126,
+  "blocks": 10,
+  "background": "unlensed-unlensed, unordered, distinct",
+  "background_per_partition": 100000,
+  "registered_manifests": "/root/autodl-tmp/apjs_rev/work_v3_O4/manifests",
+  "split_sha256": "d7cd7fe839d5b36de419e9dac7b3336a1731e108050043b3bb7188a4d07b0869",
+  "products": {
+    "0228_sis_calibration_pairs.csv.gz": {
+      "rows": 101200,
+      "positives": 1200,
+      "background": 100000,
+      "unlensed_events": 2400,
+      "within_block_pairs_available": 286800,
+      "sha256": "f2ccd3a649fa61d52c8c47665b297a36c47cf4c02d0ccd82b011561b47f69036"
+    },
+    "0228_sis_evaluation_pairs.csv.gz": {
+      "rows": 102800,
+      "positives": 2800,
+      "background": 100000,
+      "unlensed_events": 5600,
+      "within_block_pairs_available": 1565200,
+      "sha256": "7c2d885da8f8b6e284aa1b259521ebac7f2122768992d0b28edfd2a48ca4c506"
+    }
+  },
+  "score_inspection": false
+}
