@@ -202,3 +202,14 @@ with the unchanged recipe (`chain_v3_seeds.sh`), each scored with `score_all_pai
   (ET, seed 42, `train_v3.py --sign-mode pair`) gives the two images of a lensed system one common
   random sign and keeps independent signs for unrelated events; everything else is unchanged. It is
   compared with `pi` seed 42 on identical pairs. Whichever is better, both are reported.
+
+## Addendum 9, 2026-11-27 (before this run was trained or scored)
+
+**ET training set with corrected image times.** Addendum 2 regenerated the ET evaluation set with
+image 1 at its own arrival time but kept the ET training set, in which image 1 sits at the source
+time. `data_v3_ET3` is the ET development catalog regenerated with `generate_v3.py --roles 0222
+--image-time arrival` (same systems, spins and seeds). `pi_ct` (seed 42, registered recipe) is trained
+on it and scored on the corrected evaluation set (`data_v3_ET2`) against the unlensed-pair background,
+and compared with `pi` seed 42 on identical pairs. It measures what the uncorrected training times
+cost or gain; if the difference exceeds the spread over training seeds (Addendum 8), every ET network
+is to be retrained on `data_v3_ET3`.
