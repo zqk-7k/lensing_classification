@@ -1,0 +1,449 @@
+{
+ "sources_not_accepted": [
+  {
+   "source_catalog_index": 350,
+   "rejected_einstein_radius_below_min": 37,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 3,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 470,
+   "rejected_einstein_radius_below_min": 40,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 0,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 568,
+   "rejected_einstein_radius_below_min": 40,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 0,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 1331,
+   "rejected_einstein_radius_below_min": 40,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 0,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 1739,
+   "rejected_einstein_radius_below_min": 39,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 1,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 2426,
+   "rejected_einstein_radius_below_min": 40,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 0,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 2682,
+   "rejected_einstein_radius_below_min": 39,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 1,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 3489,
+   "rejected_einstein_radius_below_min": 38,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 2,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 3775,
+   "rejected_einstein_radius_below_min": 40,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 0,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  },
+  {
+   "source_catalog_index": 4375,
+   "rejected_einstein_radius_below_min": 40,
+   "rejected_critical_curves_not_resolved": 0,
+   "rejected_no_multiple_images": 0,
+   "rejected_image_set_incomplete": 0,
+   "rejected_delay_below_min": 0,
+   "rejected_delay_above_max": 0,
+   "rejected_snr_below_threshold": 0
+  }
+ ],
+ "NFW": {
+  "pairs": 4990,
+  "fainter_image_network_snr_10_50_90": [
+   40.679,
+   97.976,
+   256.96
+  ],
+  "louder_image_network_snr_10_50_90": [
+   53.422,
+   126.036,
+   324.937
+  ],
+  "flux_ratio_10_50_90": [
+   1.038,
+   1.23,
+   2.326
+  ],
+  "abs_delay_days_10_50_90": [
+   0.005,
+   0.455,
+   35.935
+  ],
+  "abs_mu_1_10_50_90": [
+   10.137,
+   28.002,
+   108.29
+  ],
+  "abs_mu_2_10_50_90": [
+   9.251,
+   24.855,
+   83.517
+  ]
+ },
+ "galaxy (SIS_data_0228, ET2)": {
+  "pairs": 5000,
+  "fainter_image_network_snr_10_50_90": [
+   12.687,
+   19.888,
+   45.169
+  ],
+  "louder_image_network_snr_10_50_90": [
+   18.539,
+   35.507,
+   79.498
+  ],
+  "flux_ratio_10_50_90": [
+   1.124,
+   2.211,
+   8.186
+  ],
+  "abs_delay_days_10_50_90": [
+   0.813,
+   20.969,
+   148.356
+  ],
+  "abs_mu_1_10_50_90": [
+   1.633,
+   2.803,
+   6.814
+  ],
+  "abs_mu_2_10_50_90": [
+   0.281,
+   1.312,
+   4.211
+  ]
+ },
+ "point mass": {
+  "pairs": 4668,
+  "fainter_image_network_snr_10_50_90": [
+   13.143,
+   17.597,
+   34.193
+  ],
+  "louder_image_network_snr_10_50_90": [
+   17.211,
+   28.899,
+   59.051
+  ],
+  "flux_ratio_10_50_90": [
+   1.376,
+   2.522,
+   5.391
+  ],
+  "abs_delay_days_10_50_90": [
+   0.046,
+   0.358,
+   2.629
+  ],
+  "abs_mu_1_10_50_90": [
+   1.228,
+   1.657,
+   3.656
+  ],
+  "abs_mu_2_10_50_90": [
+   0.228,
+   0.657,
+   2.656
+  ]
+ },
+ "NFW_details": {
+  "log10_m200_10_50_90": [
+   13.276,
+   13.91,
+   14.382
+  ],
+  "c200_10_50_90": [
+   2.26,
+   3.655,
+   5.815
+  ],
+  "axis_ratio_10_50_90": [
+   0.545,
+   0.733,
+   0.952
+  ],
+  "theta_E_arcsec_10_50_90": [
+   0.031,
+   0.306,
+   1.932
+  ],
+  "y_10_50_90": [
+   0.039,
+   0.122,
+   0.481
+  ],
+  "z_l_10_50_90": [
+   0.339,
+   0.825,
+   1.662
+  ],
+  "z_s_10_50_90": [
+   1.513,
+   2.714,
+   4.717
+  ],
+  "n_images": {
+   "3": 4171,
+   "5": 819
+  },
+  "n_images_above_snr_8": {
+   "2": 51,
+   "3": 4125,
+   "4": 67,
+   "5": 747
+  },
+  "pair_types_unordered": {
+   "I-II": 3834,
+   "I-I": 809,
+   "II-III": 195,
+   "II-II": 138,
+   "I-III": 14
+  },
+  "pairs_with_a_type_III_image": 209,
+  "image_type_sets": {
+   "I|I|II": 3186,
+   "I|II|III": 985,
+   "I|I|II|II|III": 819
+  },
+  "even_image_count": 0,
+  "delay_min_s": 128.6654241411561,
+  "delay_max_days": 363.89585420848056,
+  "brighter_arrives_first_fraction": 0.4881763527054108,
+  "snr_net20_injection_over_selection_min_max": [
+   0.9999999999999992,
+   1.0000000000000004,
+   0.9999999999999994,
+   1.0000000000000007
+  ],
+  "fainter_snr_net20_min": 8.251318008629932,
+  "image1_is_louder_net20": 1.0
+ },
+ "galaxy_pair_types_unordered": {
+  "I-II": 4663,
+  "I-I": 334,
+  "II-II": 3
+ },
+ "arrays": {
+  "sig_A_1": {
+   "shape": [
+    4990,
+    3,
+    4608
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "sig_A_2": {
+   "shape": [
+    4990,
+    3,
+    4608
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "sig_B_1": {
+   "shape": [
+    4990,
+    3,
+    8224
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "sig_B_2": {
+   "shape": [
+    4990,
+    3,
+    8224
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "data_A_1": {
+   "shape": [
+    4990,
+    3,
+    4608
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "data_A_2": {
+   "shape": [
+    4990,
+    3,
+    4608
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "data_B_1": {
+   "shape": [
+    4990,
+    3,
+    8224
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  },
+  "data_B_2": {
+   "shape": [
+    4990,
+    3,
+    8224
+   ],
+   "dtype": "float16",
+   "finite": true,
+   "rows_all_zero_in_sample": 0
+  }
+ },
+ "sig_A_1_window_snr_vs_meta": [
+  [
+   40.85,
+   40.85
+  ],
+  [
+   235.0,
+   235.0
+  ],
+  [
+   46.51,
+   46.51
+  ],
+  [
+   55.61,
+   55.61
+  ],
+  [
+   45.09,
+   45.09
+  ],
+  [
+   163.83,
+   163.83
+  ],
+  [
+   68.67,
+   68.67
+  ],
+  [
+   90.82,
+   90.83
+  ],
+  [
+   143.75,
+   143.76
+  ],
+  [
+   70.54,
+   70.54
+  ]
+ ],
+ "meta": {
+  "config": "ET",
+  "family_label": "NFW",
+  "purpose": "lens-profile robustness test of the galaxy-trained networks; not a target population",
+  "sources": "the BBH sources of SIS_data_0228 (parameters, spins, sky position, lens and source redshift); the first-arriving image of the halo sits at the arrival time of the source row",
+  "lens_model": "lenstronomy NFW_ELLIPSE_CSE, single plane",
+  "cosmology": "flat LCDM, H0 = 70.0, Om0 = 0.3",
+  "m200_prior": "log-uniform [1e+13, 3.16228e+14] Msun, 200 x critical density at the lens redshift",
+  "c200_prior": "Duffy et al. (2008) 5.71 (M200 / 2e12 h^-1 Msun)^-0.084 (1 + z)^-0.47, lognormal scatter 0.15 dex",
+  "axis_ratio_prior": "uniform [0.5, 1], position angle uniform",
+  "source_position": "uniform over the area enclosed by the radial or the tangential caustic of the halo (found numerically on 120 rays; up to 4 positions per halo); lens parameters are not weighted by cross-section",
+  "pair": "the two images with the largest network optimal S/N from 20 Hz (image 1 the louder)",
+  "acceptance": "both images network optimal S/N >= snr_th from 20 Hz at their own arrival times and min_delay_s <= |delay| <= max_delay_days",
+  "snr_th": 8.0,
+  "min_delay_s": 128,
+  "max_delay_days": 365.0,
+  "theta_e_min_arcsec": 0.001,
+  "max_tries": 40,
+  "seed": 20261126,
+  "noise_seed": "ROLE_SEED['0228'] + 90000000 + 10 i + k",
+  "n_sources": 5000,
+  "n_accepted": 4990,
+  "n_failed": 0,
+  "lens_draws_rejected_by_cut": {
+   "einstein_radius_below_min": 2257,
+   "critical_curves_not_resolved": 51,
+   "no_multiple_images": 0,
+   "image_set_incomplete": 0,
+   "delay_below_min": 1726,
+   "delay_above_max": 181,
+   "snr_below_threshold": 1
+  },
+  "mean_tries_accepted": 1.7647294589178357,
+  "mean_positions_tried_accepted": 1.0016032064128257,
+  "accepted_after_a_position_with_incomplete_image_set": 8,
+  "layout": "as SIS_data_0228 (generate_v3.py)",
+  "software": {
+   "lenstronomy": "1.14.3",
+   "astropy": "6.1.7",
+   "bilby": "2.8.2",
+   "lal": "7.7.1",
+   "numpy": "2.2.6"
+  },
+  "wall_s": 539.5259494781494
+ }
+}

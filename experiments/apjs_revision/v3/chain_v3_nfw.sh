@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # PROTOCOL_V3.md, Addendum 7: the elliptical-NFW lens set (data_v3_ET2/NFW_data_0228, generate_enfw_v3.py)
 # scored by the galaxy-trained ET networks against the background of unlensed-unlensed pairs.
-#   chain_v3_nfw.sh [GPU]
+#   chain_v3_nfw.sh [GPU [GPU2]]     (the five scoring runs of step 3 are spread over the two GPUs)
 # 1. manifests of the family in the registered layout, then with 100 000 distinct unlensed pairs per partition;
 # 2. all-pairs scoring and analysis of the PI-type models (fp32);
 # 3. the five models on the unlensed-pair manifests with the unchanged infer_v3.py (bf16) and the frozen analysis.
 set -uo pipefail
-GPU=${1:-0}
+GPU=${1:-0}; GPU2=${2:-$GPU}
 REPO=${REPO:-/root/autodl-tmp/wjx_project/classcify-gw-lensing-pairs-main}
 V3=${V3:-$REPO/experiments/apjs_revision/v3}
 BUILDER=${BUILDER:-$REPO/experiments/reproducibility/build_0228_pair_manifests.py}
@@ -26,18 +26,21 @@ echo "[$(date +%H:%M:%S)] manifests"
 for vt in $MODELS; do
   IFS=: read v s t <<< "$vt"
   case $v in pi|v2info) ;; *) continue ;; esac
+  [ -f $A/${t}.json ] && { echo "all pairs $t: already done"; continue; }
   $PY $V3/score_all_pairs.py --root $D --family NFW --run-dir $RUNS/${v}_seed$s --manifest-dir $M0 --output-dir $A --tag $t \
       --device cuda:$GPU > $L/v3_nfw_allpairs_$t.log 2>&1 || { echo "all-pairs scoring of $t failed"; continue; }
   $PY $V3/analyze_all_pairs.py --scores $A/${t}_allpairs_0228_nfw.npz --root $D --family NFW --registered-manifests $M0 --uu-manifests $M \
       --output $A/${t} > $L/v3_nfw_analysis_$t.log 2>&1 || echo "analysis of $t failed"
   echo "[$(date +%H:%M:%S)] all pairs $t"
 done
+k=0
 for vt in $MODELS; do
   IFS=: read v s t <<< "$vt"
-  $PY $V3/infer_v3.py --root $D --family NFW --run-dir $RUNS/${v}_seed$s --manifest-dir $M --output-dir $P --device cuda:$GPU --tag $t \
-      > $L/v3_nfw_infer_$t.log 2>&1 || { echo "scoring of $t failed"; continue; }
-  echo "[$(date +%H:%M:%S)] scored $t"
+  g=$GPU; [ $((k % 2)) -eq 1 ] && g=$GPU2; k=$((k + 1))
+  ( $PY $V3/infer_v3.py --root $D --family NFW --run-dir $RUNS/${v}_seed$s --manifest-dir $M --output-dir $P --device cuda:$g --tag $t \
+        > $L/v3_nfw_infer_$t.log 2>&1 && echo "[$(date +%H:%M:%S)] scored $t" || echo "scoring of $t failed" ) &
 done
+wait
 for p in $PAIRS; do
   IFS=: read x y <<< "$p"
   [ -f $P/${x}_predictions_0228_nfw.csv.gz ] && [ -f $P/${y}_predictions_0228_nfw.csv.gz ] || continue

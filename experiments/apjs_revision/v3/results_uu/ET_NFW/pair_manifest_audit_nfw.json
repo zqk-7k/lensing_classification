@@ -1,0 +1,34 @@
+{
+  "status": "pass",
+  "seed": 20260711,
+  "blocks": 10,
+  "background_per_lens_partition": 100000,
+  "split_sha256": "255288bfc0ebc90b20109f23adfb8b27ae5fceb63be90fe24a0c73cba16b2c6f",
+  "products": {
+    "0228_sis_calibration_pairs.csv.gz": {
+      "rows": 101500,
+      "positives": 1500,
+      "background": 100000,
+      "sha256": "7f080a98ad99559e32ce3fef07d73868f2a259d7ba5b3dd0f44672720f91befa"
+    },
+    "0228_sis_evaluation_pairs.csv.gz": {
+      "rows": 103500,
+      "positives": 3500,
+      "background": 100000,
+      "sha256": "c355d4a3c8e725c89cccaf077ed1332156271850eb54a22b56b69ac9f1c7eea0"
+    },
+    "0228_nfw_calibration_pairs.csv.gz": {
+      "rows": 101497,
+      "positives": 1497,
+      "background": 100000,
+      "sha256": "f6a7897bcb4d12a2b7e6b6e8de79d2c71075af806be4a17ab2c31c5d1896ea33"
+    },
+    "0228_nfw_evaluation_pairs.csv.gz": {
+      "rows": 103493,
+      "positives": 3493,
+      "background": 100000,
+      "sha256": "2ebae9126da0854d38c383a48fa5ab11701effc8e570de3e7e9b94e39181bfb4"
+    }
+  },
+  "score_inspection": false
+}
