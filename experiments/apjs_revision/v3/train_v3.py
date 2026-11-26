@@ -148,6 +148,10 @@ def main():
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--pretrained", default=str(ROOT / "artifacts" / "pretrained" / "deit_tiny_distilled_patch16_224-b40b3cf7.pth"))
     ap.add_argument("--benchmark", type=int, default=0, help="time this many steps and exit")
+    ap.add_argument("--sign-mode", choices=("event", "pair"), default="event",
+                    help="event: an independent random sign per event (the registered recipe); "
+                         "pair: the two images of a lensed system share one sign, unrelated events keep independent signs")
+    ap.add_argument("--run-tag", default="", help="suffix of the run directory name after the variant")
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     torch.backends.cudnn.benchmark = True
@@ -171,7 +175,7 @@ def main():
     noise = L.Noise(fmin, dev)
     rng = np.random.RandomState(args.seed)
     vl = fixed_val_pairs(va_l, va_u)
-    run = Path(args.output_root) / f"{args.variant}_seed{args.seed}"
+    run = Path(args.output_root) / f"{args.variant}{args.run_tag}_seed{args.seed}"
     run.mkdir(parents=True, exist_ok=True)
     cfg = vars(args) | {"lr": lr, "weight_decay": wd, "variant_spec": v, "n_det_used": n_det, "fmin_hz": fmin,
                         "n_train_lensed": len(tr_l), "n_val_lensed": len(va_l), "n_train_unlensed": len(tr_u), "n_val_unlensed": len(va_u),
@@ -213,6 +217,8 @@ def main():
         offl, offr = rng.randint(0, L.MAX_OFF_UNITS + 1, n), rng.randint(0, L.MAX_OFF_UNITS + 1, n)
         sl = torch.as_tensor(np.where(rng.rand(n) < 0.5, -1.0, 1.0), device=dev, dtype=torch.float32)
         sr = torch.as_tensor(np.where(rng.rand(n) < 0.5, -1.0, 1.0), device=dev, dtype=torch.float32)
+        if args.sign_mode == "pair":
+            sr = torch.where(torch.as_tensor(np.asarray(y) > 0.5, device=dev), sl, sr)
         with torch.no_grad():
             a1, b1, a2, b2 = build_batch(bank, noise, v, bank.row(lk, li), bank.row(rk, ri), offl, offr, kappa, sl, sr)
         yt = torch.as_tensor(y, device=dev)

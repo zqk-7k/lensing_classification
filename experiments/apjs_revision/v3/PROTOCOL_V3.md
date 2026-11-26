@@ -182,3 +182,23 @@ therefore becomes pairs of unlensed events:
 
 What has been seen at this point: the registered scores of the mixed background, including its
 lensed-unlensed part. No unlensed-unlensed pair has been scored by any model.
+
+## Addendum 8, 2026-11-27 (before any of these runs was trained or scored)
+
+Decided after the all-pairs results of Addendum 6 for the existing models were read (seeds 42 and 43
+of `pi`, `v2info`, `pi3A` at ET; seeds 42 and 43 of `pi` and `v2info` at O4). Additional training runs
+with the unchanged recipe (`chain_v3_seeds.sh`), each scored with `score_all_pairs.py` and
+`analyze_all_pairs.py` against the unlensed-pair background, with and without the time delay:
+
+- **Training seeds.** `pi` seeds 44 and 45 at ET and at O4, so that each configuration has four seeds.
+  The spread over seeds is reported as it comes out (every seed, the mean and the range) at each
+  operating point; no seed is dropped. Reason: at ET the two existing seeds differ by 6.5 points at
+  P_f = 1e-3 against the unlensed-pair background (42.8 and 36.3 %), more than the bootstrap interval of
+  either, and the validation AUC of every run was still rising at the last step.
+- **Stream-A-only ablation at O4** (`pi3A`, seed 42), which so far existed at ET only.
+- **Sign augmentation.** The registered recipe flips the sign of each event independently. For the two
+  images of one source this changes their relative sign, which is the relative Morse factor of a
+  type-I/type-III pair, so the trained network cannot use the relative sign of two images. `pi_sp`
+  (ET, seed 42, `train_v3.py --sign-mode pair`) gives the two images of a lensed system one common
+  random sign and keeps independent signs for unrelated events; everything else is unchanged. It is
+  compared with `pi` seed 42 on identical pairs. Whichever is better, both are reported.
