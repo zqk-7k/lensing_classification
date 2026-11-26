@@ -13,6 +13,7 @@ PY=/root/miniconda3/bin/python
 REV=/root/autodl-tmp/apjs_rev; L=$REV/logs
 D=$REV/data_v3_$CFG; W=$REV/work_v3_$CFG
 M0=$W/manifests; M=$W/manifests_uu; P=$W/predictions_uu; C=$W/compare_uu; A=$W/allpairs
+RUNS=$W/runs; [ "$CFG" = ET2 ] && RUNS=$REV/work_v3_ET/runs  # the ET models were trained under work_v3_ET
 export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
 cd $REPO
 case $CFG in
@@ -30,7 +31,7 @@ echo "[$(date +%H:%M:%S)] manifests"
 for vt in $MODELS; do
   IFS=: read v s t <<< "$vt"
   case $v in pi|v2info|pi3A) ;; *) continue ;; esac
-  $PY $V3/score_all_pairs.py --root $D --run-dir $W/runs/${v}_seed$s --manifest-dir $M0 --output-dir $A --tag $t \
+  $PY $V3/score_all_pairs.py --root $D --run-dir $RUNS/${v}_seed$s --manifest-dir $M0 --output-dir $A --tag $t \
       --device cuda:$GPU > $L/v3_uu_${CFG}_allpairs_$t.log 2>&1 || { echo "all-pairs scoring of $t failed"; continue; }
   $PY $V3/analyze_all_pairs.py --scores $A/${t}_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
       --output $A/${t} > $L/v3_uu_${CFG}_analysis_$t.log 2>&1 || echo "analysis of $t failed"
@@ -40,7 +41,7 @@ for vt in $MODELS; do
 done
 for vt in $MODELS; do
   IFS=: read v s t <<< "$vt"
-  $PY $V3/infer_v3.py --root $D --run-dir $W/runs/${v}_seed$s --manifest-dir $M --output-dir $P --device cuda:$GPU --tag $t \
+  $PY $V3/infer_v3.py --root $D --run-dir $RUNS/${v}_seed$s --manifest-dir $M --output-dir $P --device cuda:$GPU --tag $t \
       > $L/v3_uu_${CFG}_infer_$t.log 2>&1 || { echo "scoring of $t failed"; continue; }
   $PY $V3/combine_td.py --root $D --manifest-dir $M --pred-dir $P --variant $t --span-from 0228 --suffix tdc \
       >> $L/v3_uu_${CFG}_td.log 2>&1 || echo "time delay of $t failed"
