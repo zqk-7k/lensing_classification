@@ -213,3 +213,38 @@ on it and scored on the corrected evaluation set (`data_v3_ET2`) against the unl
 and compared with `pi` seed 42 on identical pairs. It measures what the uncorrected training times
 cost or gain; if the difference exceeds the spread over training seeds (Addendum 8), every ET network
 is to be retrained on `data_v3_ET3`.
+
+## Addendum 7, 2026-11-27 (before any pair of this set was scored; committed after Addenda 8 and 9)
+
+**Elliptical-NFW lens set** (`generate_enfw_v3.py`, ET). A second lens profile outside the training
+set, next to the point-mass set of the first addendum: the 0228 sources of `data_v3_ET2` (BBH
+parameters, spins, sky position, lens and source redshift) are lensed instead by an elliptical NFW
+halo (lenstronomy `NFW_ELLIPSE_CSE`, single plane, flat LCDM with H0 = 70 and Om = 0.3).
+
+- **Priors.** M200 log-uniform in 1e13 to 10^14.5 Msun (200 times the critical density at the lens
+  redshift); concentration of Duffy et al. (2008), 5.71 (M200 / 2e12 h^-1 Msun)^-0.084 (1 + z)^-0.47,
+  with 0.15 dex lognormal scatter; axis ratio uniform in [0.5, 1] with a uniform position angle. The
+  halo parameters follow these priors and are not weighted by cross-section (as the mass of the
+  point-mass set is not); the source position is uniform over the area enclosed by the radial or the
+  tangential caustic of the halo, i.e. over the positions that give more than one image.
+- **Images.** The lens equation is solved numerically; each image has its magnification, arrival time
+  and type from the Hessian of the Fermat potential (minimum, saddle, maximum: Morse index 0, 1/2, 1).
+  The pair is the two images of largest network S/N (image 1 the louder). A source position whose
+  image set violates n_minima - n_saddles + n_maxima = 1 after a refined search is redrawn, and so is
+  a halo whose critical curves the numerical search does not resolve; both are counted.
+- **Acceptance.** Both images reach network optimal S/N >= 8 from 20 Hz at their own arrival times
+  and 128 s <= |delay| <= 365 days; up to 40 halo draws per source. The draws rejected by each cut
+  are counted in `generation_meta_nfw_v3.json`.
+- **Scoring.** The galaxy-trained networks without retraining: seed-42 `pi`, `v2info`, `early`, `cqt`,
+  and `pi_s43`. Own manifests (`manifests_nfw`, `--families SIS,NFW`: new split and pair seeds for
+  the family, the split of the unlensed events unchanged). Background of unlensed-unlensed pairs as
+  in Addendum 6: `build_uu_manifests.py --family NFW` (100 000 distinct pairs per partition, the same
+  unlensed pairs as for the galaxy set), the unchanged `infer_v3.py` (bf16) and frozen analysis with
+  the comparisons `pi` vs `cqt`, `early`, `v2info`; and the all-pairs analysis for `pi`, `pi_s43` and
+  `v2info`. The time-delay statistic is not applied: its lensed-delay density is that of the galaxy
+  development catalog.
+- It is a robustness test of the galaxy-trained networks, not a target population. Its S/N,
+  flux-ratio and delay distributions differ from those of the galaxy set and are reported with the
+  efficiencies, whatever these are.
+
+No pair of this set has been scored at this point.

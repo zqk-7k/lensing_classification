@@ -13,9 +13,9 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[2]
-LENS_OFFSETS = {"SIS": 1000, "PM": 2000}
+LENS_OFFSETS = {"SIS": 1000, "PM": 2000, "NFW": 3000}
 PARTITION_OFFSETS = {"calibration": 10, "evaluation": 20}
-SPLIT_SEED_OFFSETS = {"SIS": 1, "PM": 2}
+SPLIT_SEED_OFFSETS = {"SIS": 1, "PM": 2, "NFW": 6}
 CALIBRATION_FRACTION = 0.3
 
 
