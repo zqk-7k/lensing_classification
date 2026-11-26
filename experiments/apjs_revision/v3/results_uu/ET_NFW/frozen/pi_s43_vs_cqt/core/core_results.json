@@ -4,7 +4,7 @@
   "seed": 20260711,
   "unified_predictions": {
     "nfw": {
-      "path": "/root/autodl-tmp/apjs_rev/work_v3_ET2/compare_nfw_uu/pi_s43_vs_cqt/core/unified_predictions_0228_nfw.csv.gz",
+      "path": "work_v3_ET2/compare_nfw_uu/pi_s43_vs_cqt/core/unified_predictions_0228_nfw.csv.gz",
       "sha256": "2b9cbcc2c2dae209f83577a7acc3d76cba25e11bd0bed399d7e3783cda42331b"
     }
   },

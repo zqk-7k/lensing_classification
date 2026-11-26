@@ -1,5 +1,5 @@
 {
- "scores": "/root/autodl-tmp/apjs_rev/work_v3_ET2/allpairs_nfw/pi_allpairs_0228_nfw.npz",
+ "scores": "work_v3_ET2/allpairs_nfw/pi_allpairs_0228_nfw.npz",
  "statistic": "logit",
  "counts": {
   "calibration_unlensed_pairs": 4498500,

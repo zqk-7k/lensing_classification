@@ -1,10 +1,10 @@
 {
-  "run_dir": "/root/autodl-tmp/apjs_rev/work_v3_ET/runs/early_seed42",
+  "run_dir": "work_v3_ET/runs/early_seed42",
   "checkpoint": "best.pt",
   "checkpoint_step": 40000,
   "val_auc": 0.9860366132031823,
   "checkpoint_sha256": "ce566e093f15abcc8a785511d1f553471288f0702b54201bda5375d6f16ef012",
-  "manifest_dir": "/root/autodl-tmp/apjs_rev/work_v3_ET2/manifests_nfw_uu",
+  "manifest_dir": "work_v3_ET2/manifests_nfw_uu",
   "symmetrized": true,
   "rows": 204990,
   "precision": "bf16"
