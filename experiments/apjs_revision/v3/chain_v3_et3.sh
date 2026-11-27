@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # PROTOCOL_V3.md, Addendum 10: the ET networks trained on the development catalog with corrected image
 # times (data_v3_ET3) and scored on the ET evaluation catalog (data_v3_ET2) against unlensed pairs.
-#   chain_v3_et3.sh GPU [QUEUE_FILE]
-# Jobs are taken one at a time from the queue file (one job per line), so several GPUs can share it.
+#   chain_v3_et3.sh GPU [QUEUE_FILE ...]
+# Jobs are taken one at a time from the first queue file that still holds one (one job per line), so
+# several GPUs can share the files: each works through its own list and then helps with the others.
 # A job is VARIANT:SEED:TAG:EXTRA; EXTRA holds further train_v3.py options with "+" for spaces.
 set -uo pipefail
 GPU=$1
@@ -13,11 +14,18 @@ REV=/root/autodl-tmp/apjs_rev; L=$REV/logs
 export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
 TRAIN=$REV/data_v3_ET3; D=$REV/data_v3_ET2; W=$REV/work_v3_ET3; RUNS=$W/runs
 M0=$REV/work_v3_ET2/manifests; M=$REV/work_v3_ET2/manifests_uu; P=$W/predictions_uu; A=$W/allpairs
-Q=${2:-$W/queue.txt}
+shift; QUEUES=${*:-$W/queue.txt}
 mkdir -p $RUNS $P $A
 cd $REPO
+pop() {  # first line of a queue file, removed from it, under a lock shared by all workers
+  ( flock 9; head -n 1 "$1"; sed -i 1d "$1" ) 9> $W/queue.lock
+}
 while :; do
-  job=$(flock $Q.lock sh -c "head -n 1 $Q; sed -i 1d $Q")
+  job=
+  for Q in $QUEUES; do
+    job=$(pop $Q)
+    [ -n "$job" ] && break
+  done
   [ -z "$job" ] && break
   IFS=: read v s tag extra <<< "$job"
   run=$RUNS/${v}${tag}_seed$s
