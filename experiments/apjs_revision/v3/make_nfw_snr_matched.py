@@ -65,7 +65,9 @@ def main():
                 x = sig[(s, k)][i].astype(np.float64)
                 d = np.abs((x + nz).astype(np.float16).astype(np.float64) - dat[(s, k)][i].astype(np.float64))
                 worst = max(worst, float((d / (1.0 + np.abs(x))).max()))
-    assert worst < 2e-3, f"recorded noise seeds do not reproduce the stored data (max scaled difference {worst:.2e})"
+    # half-precision rounding of the stored signal and of the stored sum allows a few 1e-3 (a 5-sigma noise
+    # sample alone is rounded by up to 2.4e-3); a wrong seed gives differences of order one
+    assert worst < 5e-3, f"recorded noise seeds do not reproduce the stored data (max scaled difference {worst:.2e})"
 
     names = [f"{t}_{s}_{k}" for t in ("sig", "data") for s in "AB" for k in (1, 2)]
     arrs = G.open_arrays(out, names, n, n_det, "w+")
