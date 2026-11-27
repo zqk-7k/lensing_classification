@@ -16,7 +16,7 @@ detection definition and changes only what the network sees and how it is traine
 
 | | submitted catalogs | v2 rerun (ET) | v3 (ET) |
 |---|---|---|---|
-| Population | y ~ U(0.01, 0.3), z <= 1, SIS / PM | ler: GWTC-3 PLP, SFR to z = 10, EPL + shear | same as v2 |
+| Population | y ~ U(0.01, 0.3), z <= 1, SIS / PM | ler 1.0.2 defaults: GWTC-4.0 broken power law + two peaks, Ng et al. (2021) rate to z = 10, EPL + shear (corrected 2026-11-27, see PROTOCOL_V3.md, Addendum 14) | same as v2 |
 | Detection | none (all injected) | ler, network S/N >= 8 from 20 Hz, two images | same as v2 |
 | Detectors kept | 1 ET arm | loudest of 3 arms | all 3 arms |
 | Low-frequency start | 20 Hz | 20 Hz | 5 Hz |

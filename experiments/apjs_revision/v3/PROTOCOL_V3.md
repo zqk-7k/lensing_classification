@@ -6,6 +6,7 @@ Committed before the 0228 manifests of the v3 roots were scored. Nothing below i
 
 - Population: the `ler` draws of the v2 rerun (GWTC-3 Power Law + Peak masses, star-formation rate to
   z = 10, EPL + external-shear galaxy lenses) plus extra draws with the same settings and new seeds.
+  *(The description in parentheses is wrong; the draws are unchanged. See the correction in Addendum 14.)*
   Detection is unchanged: every image needs network optimal S/N >= 8 above 20 Hz (ler, no spins);
   the two brightest detected images form the pair (image 1 brighter). Pairs whose images fall within
   one 128 s frame (|delay| < 128 s) are excluded and counted.
@@ -393,3 +394,12 @@ masses of the two events, on a grid of their total masses and on a grid of their
 **Export** (`export_results.py`, `export_v3.sh`). The small result files are copied into
 `results_uu/`, with the per-pair scores of the lensed pairs (`<tag>_lensed_scores.csv`); the
 efficiencies recomputed from those files must equal the stored ones.
+
+## Addendum 14, 2026-11-27 (correction of the description of the population; no data or result changes)
+
+The section "Data" above, `RESULTS_V3.md` and `../RESULTS_REVISION.md` describe the source population as
+"GWTC-3 Power Law + Peak masses" with a merger rate that follows the star-formation rate. That
+description was written from memory and is wrong. The draws themselves are as they always were:
+the settings recorded by `ler` for these draws (`ler_params.json`) are the defaults of `ler` 1.0.2 for binary black holes: primary mass from the "broken power law + two peaks" model of the GWTC-4.0 population analysis (slopes 1.73 and 4.51 around a break at 35.6 Msun, peaks at 9.76 and 32.8 Msun, minimum 5.06 and maximum 300 Msun), mass ratio from a smoothed power law (index 1.17), and the merger-rate density fit of Ng et al. (2021), (1+z)^2.57 / [1 + ((1+z)/3.36)^5.83], to z = 10, with no separate delay-time distribution. The velocity-dispersion function is `ler`'s `velocity_dispersion_ewoud` (100 to 400 km/s), and lens parameters are drawn in proportion to the lensing cross-section. No source or lens prior was passed by the generation scripts.
+The catalogs, the networks and every result are unaffected; only the description changes.
+

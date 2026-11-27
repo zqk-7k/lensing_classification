@@ -8,6 +8,9 @@ under `work_<CFG>/results/`; nothing here changes the frozen protocol of
 
 ## 1. Populations
 
+**Correction (2026-11-27).** The next sentence misdescribes the source population and the
+velocity-dispersion function; the settings recorded by `ler` for these draws (`ler_params.json`) are the defaults of `ler` 1.0.2 for binary black holes: primary mass from the "broken power law + two peaks" model of the GWTC-4.0 population analysis (slopes 1.73 and 4.51 around a break at 35.6 Msun, peaks at 9.76 and 32.8 Msun, minimum 5.06 and maximum 300 Msun), mass ratio from a smoothed power law (index 1.17), and the merger-rate density fit of Ng et al. (2021), (1+z)^2.57 / [1 + ((1+z)/3.36)^5.83], to z = 10, with no separate delay-time distribution. The velocity-dispersion function is `ler`'s `velocity_dispersion_ewoud` (100 to 400 km/s), and lens parameters are drawn in proportion to the lensing cross-section. No source or lens prior was passed by the generation scripts.
+
 Drawn with `ler` 1.0.2 (`ler_population_rev.py`, seed 20261107): GWTC-3 power-law + peak
 masses, star-formation-rate merger history with delay, z <= 10, EPL + external-shear galaxy
 lenses with an SDSS-type velocity-dispersion function, sources uniform inside the caustic,

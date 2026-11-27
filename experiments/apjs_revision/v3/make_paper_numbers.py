@@ -24,7 +24,8 @@ FPP = {"2": "0.01", "3": "0.001", "4": "0.0001", "5": "1e-05"}
 TAGS = {"pi": "pi", "pi_s43": "pi43", "pi_s44": "pi44", "pi_s45": "pi45", "pi3A": "piA", "v2info": "red",
         "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "cqt": "cqt", "cqt_s43": "cqt43"}
 SEEDS = ["pi", "pi_s43", "pi_s44", "pi_s45"]
-SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw_uu_cal"), "NFWm": ("ET3_NFWm", "nfwm_uu_cal")}
+SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw_uu_cal"), "NFWm": ("ET3_NFWm", "nfwm_uu_cal"),
+        "ETfirst": ("ET", "uu")}   # ETfirst: the ET networks trained on the first development catalog (data_v3_ET), kept for the record
 
 VALUES: dict[str, dict] = {}
 
@@ -96,7 +97,8 @@ def allpairs(res: Path):
                 for n, f in FPP.items():
                     o = js["operating_points"][f]
                     put(f"{k}eff{n}", pct(o["efficiency"]), src, f"operating_points[{f}].efficiency")
-                    put(f"{k}ci{n}", ci(o["efficiency_ci_with_threshold"]), src, f"operating_points[{f}].efficiency_ci_with_threshold")
+                    if "efficiency_ci_with_threshold" in o:        # absent in analyses made before Addendum 12
+                        put(f"{k}ci{n}", ci(o["efficiency_ci_with_threshold"]), src, f"operating_points[{f}].efficiency_ci_with_threshold")
                     put(f"{k}fpp{n}", sci(o["achieved_fpp"]), src, f"operating_points[{f}].achieved_fpp")
                     put(f"{k}fppci{n}", f"[{sci(o['fpp_ci'][0])},\\,{sci(o['fpp_ci'][1])}]", src, f"operating_points[{f}].fpp_ci")
                     put(f"{k}fppLL{n}", sci(o["fpp_lensed_lensed"]), src, f"operating_points[{f}].fpp_lensed_lensed")

@@ -7,7 +7,7 @@ the uniform-prior simulations are replaced by an astrophysical population drawn 
 
 | Script | Purpose | Environment |
 |---|---|---|
-| `ler_population_rev.py` | LVK-like BBH population (GWTC-3 Power Law + Peak masses, star-formation merger rate, sources to z = 10) with EPL + shear galaxy lenses; rates; 6,000 detectable lensed systems and 10,000 detectable unlensed events per detector configuration | `ler` venv |
+| `ler_population_rev.py` | BBH population with the default source and lens models of `ler` 1.0.2 (GWTC-4.0 "broken power law + two peaks" masses, the merger-rate fit of Ng et al. 2021 to z = 10) with EPL + shear galaxy lenses; rates; 6,000 detectable lensed systems and 10,000 detectable unlensed events per detector configuration | `ler` venv |
 | `generate_strain_rev.py` | whitened single-detector 24 s segments in the repository's catalog layout; two disjoint catalogs (`0222` training, `0228` threshold-setting and measurement) from one population draw | `ler` venv (bilby, lalsuite) |
 | `run_pipeline_rev.sh` | the frozen workflow steps with their data/output arguments pointed at a revision root; `--families SIS` because the galaxy-lens population is a single family | repository environment |
 | `chain_rev.sh` | catalog generation, prep, both trainings in parallel, evaluation | both |
