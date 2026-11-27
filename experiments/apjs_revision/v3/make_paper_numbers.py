@@ -226,6 +226,20 @@ def population(res: Path):
             put(k + "mu1", f"{L['abs_magnification_image1_10_50_90'][1]:.1f}", src, s + ".lensed.abs_magnification_image1_10_50_90[1]")
             put(k + "mu2", f"{L['abs_magnification_image2_10_50_90'][1]:.1f}", src, s + ".lensed.abs_magnification_image2_10_50_90[1]")
             put(k + "delaybelow1d", f"{100 * L['delay_below_1_day_fraction']:.0f}", src, s + ".lensed.delay_below_1_day_fraction")
+            put(k + "ndetgt2", f"{100 * L['more_than_two_detected_images_fraction']:.0f}", src, s + ".lensed.more_than_two_detected_images_fraction")
+            put(k + "onetypeII", f"{100 * L['pairs_with_exactly_one_type_II_image_fraction']:.0f}", src, s + ".lensed.pairs_with_exactly_one_type_II_image_fraction")
+            for q, i in (("05", 0), ("50", 1), ("95", 2)):
+                put(f"{k}streamA{q}", f"{100 * L['stream_A_snr2_fraction_5_50_95'][i]:.0f}" if L['stream_A_snr2_fraction_5_50_95'][i] < 0.995 else f"{100 * L['stream_A_snr2_fraction_5_50_95'][i]:.1f}",
+                    src, s + ".lensed.stream_A_snr2_fraction_5_50_95")
+                put(f"{k}streamAunl{q}", f"{100 * U['stream_A_snr2_fraction_5_50_95'][i]:.0f}" if U['stream_A_snr2_fraction_5_50_95'][i] < 0.995 else f"{100 * U['stream_A_snr2_fraction_5_50_95'][i]:.1f}",
+                    src, s + ".unlensed.stream_A_snr2_fraction_5_50_95")
+            d20 = U["duration_from_20hz_s_50_95_max"]
+            put(k + "dur20med", sig(d20[0], 2), src, s + ".unlensed.duration_from_20hz_s_50_95_max[0]")
+            put(k + "dur2095", sig(d20[1], 2), src, s + ".unlensed.duration_from_20hz_s_50_95_max[1]")
+            put(k + "dur20max", f"{d20[2]:.0f}", src, s + ".unlensed.duration_from_20hz_s_50_95_max[2]")
+            put(k + "dur20above2", f"{100 * U['duration_from_20hz_above_2s_fraction']:.0f}", src, s + ".unlensed.duration_from_20hz_above_2s_fraction")
+            put(k + "durlowmed", f"{U['duration_from_fmin_s_50_95_max'][0]:.0f}", src, s + ".unlensed.duration_from_fmin_s_50_95_max[0]")
+            put(k + "durlowabove2", f"{100 * U['duration_from_fmin_above_2s_fraction']:.0f}", src, s + ".unlensed.duration_from_fmin_above_2s_fraction")
             if "lens_5_95" in L:
                 fmt = {"z_lens": "{:.2f}", "sigma_v_km_s": "{:.0f}", "axis_ratio": "{:.2f}", "slope": "{:.2f}", "shear_1": "{:.2f}", "shear_2": "{:.2f}"}
                 for name, (lo, hi) in L["lens_5_95"].items():
@@ -236,10 +250,22 @@ def population(res: Path):
         put(f"pop.{cfg}.cut128", small(100 * cu["excluded_delay_below_128_s_fraction"]), src, f"{cfg}.cuts.excluded_delay_below_128_s_fraction")
         put(f"pop.{cfg}.cut800", small(100 * cu["excluded_total_mass_above_800_fraction_of_remaining"]), src,
             f"{cfg}.cuts.excluded_total_mass_above_800_fraction_of_remaining")
+        put(f"pop.{cfg}.cut800unl", small(100 * cu["unlensed_excluded_total_mass_above_800_fraction"]), src,
+            f"{cfg}.cuts.unlensed_excluded_total_mass_above_800_fraction")
+        put(f"pop.{cfg}.above500max", small(100 * c["total_mass_detector_frame_above_500_fraction_max"]), src,
+            f"{cfg}.total_mass_detector_frame_above_500_fraction_max")
         if "ler_rates" in c:
-            put(f"pop.{cfg}.lensedfraction", sci(c["ler_rates"]["lensed_over_unlensed"]), src, f"{cfg}.ler_rates.lensed_over_unlensed")
-            put(f"pop.{cfg}.rateunl", sci(c["ler_rates"]["detectable_unlensed_per_year"]), src, f"{cfg}.ler_rates.detectable_unlensed_per_year")
+            lr = c["ler_rates"]
+            put(f"pop.{cfg}.lensedfraction", sci(lr["lensed_over_unlensed"]), src, f"{cfg}.ler_rates.lensed_over_unlensed")
+            put(f"pop.{cfg}.rateunl", sci(lr["detectable_unlensed_per_year"]), src, f"{cfg}.ler_rates.detectable_unlensed_per_year")
+            put(f"pop.{cfg}.imagespersystem", f"{lr['detected_images_per_lensed_system']:.1f}", src, f"{cfg}.ler_rates.detected_images_per_lensed_system")
+            put(f"pop.{cfg}.imagefraction", sci(lr["lensed_image_fraction_of_detected_events"]), src, f"{cfg}.ler_rates.lensed_image_fraction_of_detected_events")
+            if "local_merger_rate_density_per_gpc3_yr" in lr and "pop.R0" not in VALUES:
+                put("pop.R0", f"{lr['local_merger_rate_density_per_gpc3_yr']:g}", src, f"{cfg}.ler_rates.local_merger_rate_density_per_gpc3_yr")
         put(f"pop.{cfg}.drawn", thousands(cu["lensed_systems_drawn"]), src, f"{cfg}.cuts.lensed_systems_drawn")
+    if all(f"pop.{cfg}.above500max" in VALUES for cfg in ("ET", "O4")):
+        put("pop.above500max", small(max(100 * p[cfg]["total_mass_detector_frame_above_500_fraction_max"] for cfg in ("ET", "O4"))), src,
+            "largest total_mass_detector_frame_above_500_fraction_max of the two configurations")
     for name, short in (("ET_NFW", "NFW"), ("ET_NFW_snr_matched", "NFWm")):
         if name not in p:
             continue
@@ -258,9 +284,28 @@ def population(res: Path):
         for m in ("3", "5"):
             put(f"{k}nimg{m}", f"{100 * n.get(m, 0) / sum(n.values()):.0f}", src, name + f".lensed.n_images[{m}] / systems")
         put(k + "typeIII", pct(L["halo"]["pairs_with_a_type_III_image_fraction"]), src, name + ".lensed.halo.pairs_with_a_type_III_image_fraction")
+        if short == "NFW" and "ET" in p:
+            put("pop.NFW.snrratio", f"{L['snr_fainter_10_50_90'][1] / p['ET']['evaluation']['lensed']['snr_fainter_10_50_90'][1]:.0f}", src,
+                "ET_NFW.lensed.snr_fainter_10_50_90[1] / ET.evaluation.lensed.snr_fainter_10_50_90[1]")
         if "amplitude_factor_10_50_90" in L:
             for q, i in (("10", 0), ("50", 1), ("90", 2)):
                 put(f"{k}factor{q}", f"{L['amplitude_factor_10_50_90'][i]:.2f}", src, name + ".lensed.amplitude_factor_10_50_90")
+
+
+def checks(res: Path):
+    """Earth-rotation check (checks/antenna_rotation_check.py); quantiles are 5 %, 50 %, 95 %, 99 %, max."""
+    for cfg in ("ET", "O4"):
+        j = load(res / "checks" / f"antenna_rotation_{cfg}.json")
+        if j is None:
+            continue
+        src = f"checks/antenna_rotation_{cfg}.json"
+        put(f"rot.{cfg}.n", thousands(j["events"]), src, "events")
+        if cfg == "ET":
+            put("rot.ET.snrmax", f"{100 * j['abs_snr_ratio_minus_1'][4]:.2f}", src, "abs_snr_ratio_minus_1[4] (maximum), percent")
+            put("rot.ET.snrmed", f"{100 * j['abs_snr_ratio_minus_1'][1]:.2f}", src, "abs_snr_ratio_minus_1[1] (median), percent")
+        else:
+            put("rot.O4.snrmax", sci(j["abs_snr_ratio_minus_1"][4], 0), src, "abs_snr_ratio_minus_1[4] (maximum)")
+        put(f"rot.{cfg}.mismatchmax", sci(j["mismatch"][4], 0), src, "mismatch[4] (maximum)")
 
 
 # ------------------------------------------------------------------ selection function, background, training, staged search
@@ -671,7 +716,7 @@ def main():
     ap.add_argument("--strict", action="store_true", help="stop when a network or a table cell that the manuscript needs is missing")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    for f in (allpairs, manifests, population, selection, background, training, staged):
+    for f in (allpairs, manifests, population, checks, selection, background, training, staged):
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
