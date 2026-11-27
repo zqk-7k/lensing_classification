@@ -6,7 +6,7 @@
 Reads, under --base, for ET the development catalog of data_v3_ET3 and the evaluation catalog of
 data_v3_ET2, for O4 both catalogs of data_v3_O4, and the two elliptical-NFW sets (data_v3_ET2: as
 generated; data_v3_ET2m: amplitudes scaled to the S/N of the galaxy pairs). Only pair_meta.csv,
-event_meta.csv and generation_meta_v3.json are read.
+event_meta.csv, generation_meta_v3.json and, for the detection rates, ler's ler_params.json are read.
 
 S/N columns: snr_net is the network optimal S/N of the injected waveform from the low-frequency limit
 of the data, snr_net20 the same from 20 Hz, snr_net_ler the S/N on which ler/gwsnr decided detection
@@ -116,6 +116,11 @@ def main():
         block["cuts"] = {"lensed_systems_drawn": drawn, "excluded_delay_below_128_s": overlap,
                          "excluded_delay_below_128_s_fraction": overlap / drawn,
                          "excluded_total_mass_above_800": heavy, "excluded_total_mass_above_800_fraction_of_remaining": heavy / (drawn - overlap)}
+        par = base / f"ler_{cfg}/ler_data_{cfg}/ler_params.json"      # the rates ler computed in its selection runs
+        if par.exists():
+            r = json.loads(par.read_text())
+            u, l = float(r["detectable_unlensed_rate_per_year"]), float(r["detectable_lensed_rate_per_year"])
+            block["ler_rates"] = {"detectable_unlensed_per_year": u, "detectable_lensed_systems_per_year": l, "lensed_over_unlensed": l / u}
         out[cfg] = block
     for name, root in (("ET_NFW", "data_v3_ET2"), ("ET_NFW_snr_matched", "data_v3_ET2m")):
         p = base / root / "NFW_data_0228/pair_meta.csv"

@@ -157,6 +157,12 @@ def manifests(res: Path):
                 put(f"{k}auc", f"{col['models'][model]['auc']:.4f}", f"{sub}/collected_{mset}.json", f"models.{model}.auc")
             if model == "pi":
                 put(f"{name}.m.ncalpairs", thousands(o["calibration_background_pairs"]), src, "models.pi.calibration_background_pairs")
+        for other in ("early", "cqt", "pi3A", "v2info"):      # smallest difference over the PI-ResNet seeds
+            for n, f in FPP.items():
+                vals = [boot["pairs"][f"{t}-{other}"][f]["difference"] for t in SEEDS if f"{t}-{other}" in boot["pairs"] and f in boot["pairs"][f"{t}-{other}"]]
+                if len(vals) >= 2:
+                    put(f"{name}.d.minseed-{TAGS[other]}.{n}", signed(min(vals)), src, f"minimum over {len(vals)} seeds of pairs.<seed>-{other}[{f}].difference")
+                    put(f"{name}.d.maxseed-{TAGS[other]}.{n}", signed(max(vals)), src, f"maximum over {len(vals)} seeds of pairs.<seed>-{other}[{f}].difference")
         for pair, o in boot["pairs"].items():
             a, b = pair.split("-")
             ta, tda = (a[:-4], "td") if a.endswith("_tdc") else (a, "")
@@ -212,6 +218,8 @@ def population(res: Path):
             tot = sum(n.values())
             for m in ("2", "3", "4"):
                 put(f"{k}nimg{m}", f"{100 * n.get(m, 0) / tot:.0f}", src, s + f".lensed.n_images[{m}] / systems")
+            put(k + "mu1", f"{L['abs_magnification_image1_10_50_90'][1]:.1f}", src, s + ".lensed.abs_magnification_image1_10_50_90[1]")
+            put(k + "mu2", f"{L['abs_magnification_image2_10_50_90'][1]:.1f}", src, s + ".lensed.abs_magnification_image2_10_50_90[1]")
             put(k + "delaybelow1d", f"{100 * L['delay_below_1_day_fraction']:.0f}", src, s + ".lensed.delay_below_1_day_fraction")
             if "lens_5_95" in L:
                 fmt = {"z_lens": "{:.2f}", "sigma_v_km_s": "{:.0f}", "axis_ratio": "{:.2f}", "slope": "{:.2f}", "shear_1": "{:.2f}", "shear_2": "{:.2f}"}
@@ -219,9 +227,13 @@ def population(res: Path):
                     put(f"{k}lens.{name.replace('_', '')}lo", fmt[name].format(lo), src, s + f".lensed.lens_5_95.{name}[0]")
                     put(f"{k}lens.{name.replace('_', '')}hi", fmt[name].format(hi), src, s + f".lensed.lens_5_95.{name}[1]")
         cu = c["cuts"]
-        put(f"pop.{cfg}.cut128", sig(100 * cu["excluded_delay_below_128_s_fraction"], 2), src, f"{cfg}.cuts.excluded_delay_below_128_s_fraction")
-        put(f"pop.{cfg}.cut800", sig(100 * cu["excluded_total_mass_above_800_fraction_of_remaining"], 2), src,
+        small = lambda x: f"{x:.1f}" if x >= 10 else sig(x, 2)
+        put(f"pop.{cfg}.cut128", small(100 * cu["excluded_delay_below_128_s_fraction"]), src, f"{cfg}.cuts.excluded_delay_below_128_s_fraction")
+        put(f"pop.{cfg}.cut800", small(100 * cu["excluded_total_mass_above_800_fraction_of_remaining"]), src,
             f"{cfg}.cuts.excluded_total_mass_above_800_fraction_of_remaining")
+        if "ler_rates" in c:
+            put(f"pop.{cfg}.lensedfraction", sci(c["ler_rates"]["lensed_over_unlensed"]), src, f"{cfg}.ler_rates.lensed_over_unlensed")
+            put(f"pop.{cfg}.rateunl", sci(c["ler_rates"]["detectable_unlensed_per_year"]), src, f"{cfg}.ler_rates.detectable_unlensed_per_year")
         put(f"pop.{cfg}.drawn", thousands(cu["lensed_systems_drawn"]), src, f"{cfg}.cuts.lensed_systems_drawn")
     for name, short in (("ET_NFW", "NFW"), ("ET_NFW_snr_matched", "NFWm")):
         if name not in p:
@@ -269,20 +281,29 @@ def selection(res: Path):
                 for r in rows:
                     if r["kind"] == "category" and r["variable"] == var and r["statistic"] == stat:
                         put(f"{name}.sel.{short}{td}.{r['label']}", f"{100 * float(r['efficiency']):.0f}", src, f"{var} = {r['label']}, {stat}: efficiency")
-        g = [r for r in rows if r["variable"] == "rho_min x mtot_det" and r["statistic"] == "logit"]
-        xs, ys = sorted({float(r["x_lo"]) for r in g}), sorted({float(r["y_lo"]) for r in g})
-        for r in g:
-            i, j = xs.index(float(r["x_lo"])) + 1, ys.index(float(r["y_lo"])) + 1
-            put(f"{name}.sel.snrmass.{i}.{j}", f"{100 * float(r['efficiency']):.0f}", src,
-                f"rho_min bin {i} of {len(xs)} x mtot_det bin {j} of {len(ys)}: efficiency")
-            if i == 1:
-                for edge in ("y_lo", "y_hi"):
-                    v = float(r[edge])
-                    put(f"{name}.sel.massedge.{j}.{edge[2:]}", "" if v in (float("inf"), float("-inf")) else f"{v:.0f}", src, f"mtot_det bin {j}: {edge}")
-            if j == 1:
-                for edge in ("x_lo", "x_hi"):
-                    v = float(r[edge])
-                    put(f"{name}.sel.snredge.{i}.{edge[2:]}", "" if v in (float("inf"), float("-inf")) else f"{v:.0f}", src, f"rho_min bin {i}: {edge}")
+        for stat, td in (("logit", ""), ("logit_td", "td")):       # delays near and far from a whole number of sidereal days
+            g = [r for r in rows if r["kind"] == "1d" and r["variable"] == "sidereal_offset" and r["statistic"] == stat]
+            for label, keep in (("near", lambda r: float(r["x_hi"]) <= 0.05 + 1e-9), ("far", lambda r: float(r["x_lo"]) >= 0.3 - 1e-9)):
+                sel = [r for r in g if keep(r)]
+                if sel:
+                    put(f"{name}.sel.sid{td}.{label}", f"{100 * sum(int(r['detected']) for r in sel) / sum(int(r['n']) for r in sel):.0f}", src,
+                        f"sidereal_offset, {stat}, bins with offset {'<= 0.05' if label == 'near' else '>= 0.3'} d: detected / n")
+        for var2, short2, edge2 in (("mtot_det", "snrmass", "massedge"), ("delay_days", "snrdelay", "delayedge")):
+            g = [r for r in rows if r["variable"] == f"rho_min x {var2}" and r["statistic"] == "logit"]
+            xs, ys = sorted({float(r["x_lo"]) for r in g}), sorted({float(r["y_lo"]) for r in g})
+            for r in g:
+                i, j = xs.index(float(r["x_lo"])) + 1, ys.index(float(r["y_lo"])) + 1
+                put(f"{name}.sel.{short2}.{i}.{j}", f"{100 * float(r['efficiency']):.0f}", src,
+                    f"rho_min bin {i} of {len(xs)} x {var2} bin {j} of {len(ys)}: efficiency")
+                if i == 1:
+                    for edge in ("y_lo", "y_hi"):
+                        v = float(r[edge])
+                        put(f"{name}.sel.{edge2}.{j}.{edge[2:]}", "" if v in (float("inf"), float("-inf")) else sig(v, 2) if v < 10 else f"{v:.0f}",
+                            src, f"{var2} bin {j}: {edge}")
+                if j == 1 and var2 == "mtot_det":
+                    for edge in ("x_lo", "x_hi"):
+                        v = float(r[edge])
+                        put(f"{name}.sel.snredge.{i}.{edge[2:]}", "" if v in (float("inf"), float("-inf")) else f"{v:.0f}", src, f"rho_min bin {i}: {edge}")
 
 
 def background(res: Path):
@@ -291,14 +312,33 @@ def background(res: Path):
         p = res / sub / "pi_background_anatomy.csv"
         if not p.exists():
             continue
-        rows = [r for r in csv.DictReader(p.open()) if r["table"] == "mass_similarity"]
+        every = list(csv.DictReader(p.open()))
+        rows = [r for r in every if r["table"] == "mass_similarity"]
         src = f"{sub}/pi_background_anatomy.csv"
+        grid = [r for r in every if r["table"] == "mass_grid"]
+        diag = [r for r in grid if r["x_lo"] == r["y_lo"]]
+        put(f"{name}.bg.diag.sharefp", f"{100 * sum(int(r['above_0.001']) for r in diag) / sum(int(r['above_0.001']) for r in grid):.0f}", src,
+            "mass_grid: share of the pairs above_0.001 whose two events lie in the same total-mass bin")
+        put(f"{name}.bg.diag.sharepairs", f"{100 * sum(int(r['pairs']) for r in diag) / sum(int(r['pairs']) for r in grid):.0f}", src,
+            "mass_grid: share of all pairs whose two events lie in the same total-mass bin")
+        for j, r in enumerate(diag):
+            put(f"{name}.bg.diag.{j + 1}.fpp3", sig(100 * int(r["above_0.001"]) / int(r["pairs"]), 2), src,
+                f"mass_grid, both events with total mass {r['x_lo']} to {r['x_hi']}: above_0.001 / pairs, percent")
+        sg = [r for r in every if r["table"] == "snr_grid"]
+        lo, hi = min(float(r["x_lo"]) for r in sg), max(float(r["x_lo"]) for r in sg)
+        for label, edge in (("low", lo), ("high", hi)):
+            r = [r for r in sg if float(r["x_lo"]) == edge and float(r["y_lo"]) == edge][0]
+            put(f"{name}.bg.snr.{label}", sig(100 * int(r["above_0.001"]) / int(r["pairs"]), 2), src,
+                f"snr_grid, both events in the {label}est fifth of S/N: above_0.001 / pairs, percent")
         for i, r in enumerate(rows):
             for n, f in (("2", "0.01"), ("3", "0.001")):
                 frac = int(r[f"above_{f}"]) / int(r["pairs"])
                 put(f"{name}.bg.{i + 1}.frac{n}", sig(100 * frac, 2) if frac > 0 else "0", src,
                     f"mass_similarity bin {i + 1} ({r['x_lo']} to {r['x_hi']}): above_{f} / pairs, percent")
         tot = sum(int(r["pairs"]) for r in rows)
+        r0 = rows[0]
+        put(f"{name}.bg.1.ratio3", f"{int(r0['above_0.001']) / int(r0['pairs']) / 0.001:.0f}", src,
+            "mass_similarity bin 1: (above_0.001 / pairs) / 0.001")
         for n, f in (("2", "0.01"), ("3", "0.001")):
             above = sum(int(r[f"above_{f}"]) for r in rows)
             cum = 0
@@ -485,14 +525,31 @@ def table_staged():
     return "\n".join(lines) + "\n"
 
 
+def example(figures: Path | None):
+    info = load(figures / "fig_example.json") if figures is not None else None
+    if info is None:
+        return
+    src = "fig_example.json (written by make_paper_figures.py from ET3/example_pair.npz)"
+    put("ex.m1", f"{info['mass_1_detector_frame']:.0f}", src, "mass_1_detector_frame")
+    put("ex.m2", f"{info['mass_2_detector_frame']:.0f}", src, "mass_2_detector_frame")
+    put("ex.z", f"{info['source_redshift']:.1f}", src, "source_redshift")
+    put("ex.delay", f"{abs(info['delay_days']):.1f}", src, "delay_days")
+    for i in (1, 2):
+        put(f"ex.snr{i}", f"{info['snr_net'][i - 1]:.0f}", src, f"snr_net[{i - 1}]")
+        put(f"ex.snrdet{i}", f"{info['snr_detector'][i - 1]:.0f}", src, f"snr_detector[{i - 1}]")
+        put(f"ex.type{i}", "I" * int(info["types"][i - 1]), src, f"types[{i - 1}]")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True, type=Path)
+    ap.add_argument("--figures", type=Path, default=None, help="output directory of make_paper_figures.py (for the example pair)")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     for f in (allpairs, manifests, population, selection, background, training, staged):
         f(a.results)
+    example(a.figures)
     (a.out / "numbers.tex").write_text("".join(f"\\setval{{{k}}}{{{x['value']}}}\n" for k, x in sorted(VALUES.items())))
     (a.out / "numbers.json").write_text(json.dumps(dict(sorted(VALUES.items())), indent=1))
     for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds), ("checks", table_checks),
