@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# After finish_v3.sh ET3 and finish_v3.sh O4: export of the small result files and the descriptive
-# analyses of PROTOCOL_V3.md, Addendum 13.
+# After finish_v3.sh ET3 and finish_v3.sh O4: export of the small result files, the descriptive
+# analyses of PROTOCOL_V3.md, Addendum 13, the example pair of the figure and the catalog summary.
 #   export_v3.sh OUT_DIR        (writes OUT_DIR/ET3, OUT_DIR/ET3_NFW, OUT_DIR/ET3_NFWm, OUT_DIR/O4)
 set -uo pipefail
 OUT=$1
@@ -33,4 +33,7 @@ for s in NFW NFWm; do
         || echo "selection function of $t (ET3_$s) failed"
   done
 done
+$PY $V3/export_example_pair.py --root $REV/data_v3_ET2 --manifest-dir $REV/work_v3_ET2/manifests --out $OUT/ET3/example_pair.npz > /dev/null \
+    || echo "export of the example pair failed"
+$PY $V3/population_summary.py --base $REV --out $OUT/population_summary.json > /dev/null || echo "population summary failed"
 echo EXPORT_DONE
