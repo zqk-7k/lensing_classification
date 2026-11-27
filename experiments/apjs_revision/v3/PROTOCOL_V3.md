@@ -368,3 +368,28 @@ seeding numpy with the same number. The stored catalogs were compared: no system
 catalog occurs in the corresponding development catalog, no system occurs twice within a catalog,
 and no single value of the primary mass, source redshift or lens redshift is shared between the two
 (ET with `data_v3_ET` and `data_v3_ET3`, and O4; lensed and unlensed).
+
+## Addendum 13, 2026-11-27 (descriptive analyses; written after the scores named below had been seen)
+
+What has been seen: the all-pairs scores of the O4 networks (seeds 42 and 43) and of the first
+retrained ET network (`pi`, seed 42, Addendum 10), and the output of the two scripts below on them.
+These analyses describe a trained network; they are not comparisons between networks, and nothing in
+Addenda 6 to 12 depends on them. They were not specified before scores were seen and are reported as
+exploratory.
+
+**Lensing selection function** (`selection_function.py`). The efficiency at the registered thresholds
+(P_f = 1e-2 and 1e-3, with and without the time delay) in bins of the properties of the lensed pair:
+network S/N of the fainter and of the louder image, detector-frame total mass, chirp mass and mass
+ratio, time delay, the distance of the delay from a whole number of sidereal days (for delays above
+one day), image types and number of images; and on three two-dimensional grids (fainter-image S/N
+against total mass and against delay; the two detector-frame component masses). Bin edges are
+quantiles of the calibration partition, the efficiencies are those of the final-evaluation partition,
+and the intervals are Wilson intervals at the fixed threshold.
+
+**Which unlensed pairs pass** (`background_anatomy.py`). For the pairs of final-evaluation unlensed
+events, the fraction at or above each threshold in bins of the difference of the detector-frame chirp
+masses of the two events, on a grid of their total masses and on a grid of their S/N.
+
+**Export** (`export_results.py`, `export_v3.sh`). The small result files are copied into
+`results_uu/`, with the per-pair scores of the lensed pairs (`<tag>_lensed_scores.csv`); the
+efficiencies recomputed from those files must equal the stored ones.

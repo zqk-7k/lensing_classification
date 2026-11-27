@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# After finish_v3.sh ET3 and finish_v3.sh O4: export of the small result files and the descriptive
+# analyses of PROTOCOL_V3.md, Addendum 13.
+#   export_v3.sh OUT_DIR        (writes OUT_DIR/ET3, OUT_DIR/ET3_NFW, OUT_DIR/ET3_NFWm, OUT_DIR/O4)
+set -uo pipefail
+OUT=$1
+REPO=/root/autodl-tmp/wjx_project/classcify-gw-lensing-pairs-main
+V3=$REPO/experiments/apjs_revision/v3
+PY=/root/miniconda3/bin/python
+REV=/root/autodl-tmp/apjs_rev
+export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
+for CFG in ET3 O4; do
+  case $CFG in
+    ET3) D=$REV/data_v3_ET2; W=$REV/work_v3_ET3 ;;
+    O4)  D=$REV/data_v3_O4;  W=$REV/work_v3_O4 ;;
+  esac
+  $PY $V3/export_results.py --base $REV --cfg $CFG --out $OUT/$CFG || { echo "export of $CFG failed"; exit 1; }
+  for npz in $W/allpairs/*_allpairs_0228_sis.npz; do
+    t=$(basename $npz _allpairs_0228_sis.npz)
+    [ -f $W/allpairs/$t.json ] || continue
+    $PY $V3/background_anatomy.py --scores $npz --analysis $W/allpairs/$t.json --root $D --output $OUT/$CFG/$t > /dev/null \
+        || echo "background anatomy of $t ($CFG) failed"
+    $PY $V3/selection_function.py --results $OUT/$CFG --tag $t --pair-meta $D/SIS_data_0228/pair_meta.csv > /dev/null \
+        || echo "selection function of $t ($CFG) failed"
+  done
+done
+for s in NFW NFWm; do
+  DN=$REV/data_v3_ET2; [ $s = NFWm ] && DN=$REV/data_v3_ET2m
+  for f in $OUT/ET3_$s/*_lensed_scores.csv; do
+    [ -f "$f" ] || continue
+    t=$(basename $f _lensed_scores.csv)
+    $PY $V3/selection_function.py --results $OUT/ET3_$s --tag $t --pair-meta $DN/NFW_data_0228/pair_meta.csv > /dev/null \
+        || echo "selection function of $t (ET3_$s) failed"
+  done
+done
+echo EXPORT_DONE
