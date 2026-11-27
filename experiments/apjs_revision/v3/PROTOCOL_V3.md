@@ -248,3 +248,64 @@ halo (lenstronomy `NFW_ELLIPSE_CSE`, single plane, flat LCDM with H0 = 70 and Om
   efficiencies, whatever these are.
 
 No pair of this set has been scored at this point.
+
+## Addendum 10, 2026-11-27 (before any of these runs was trained or scored)
+
+What has been read at this point: the unlensed-pair results of Addendum 6 for the existing models,
+and the results of Addendum 7. The runs of Addendum 8 that have finished (`pi` seed 44 at ET, `pi3A`
+at O4) have been scored on the server but their results have not been read; no network has been
+trained on `data_v3_ET3`.
+
+**All ET networks are retrained on the development catalog with corrected image times.** The ET
+networks so far were trained on `data_v3_ET`, in which image 1 sits at the source time of the draw
+(Addendum 2 regenerated the evaluation catalog only). Addendum 9 planned one run on the regenerated
+development catalog `data_v3_ET3` and a retraining of the others only if it differed by more than the
+seed spread. That rule is replaced: every ET network is retrained on `data_v3_ET3` whatever that one
+run shows, so that the ET training and evaluation catalogs come from the same generation code, as
+they already do at O4. `chain_v3_et3.sh`, unchanged recipe, results under `work_v3_ET3`:
+
+- `pi` seeds 42, 43, 44, 45 (seed 42 is the run of Addendum 9); `early`, `cqt`, `v2info`, `pi3A`
+  seed 42; `cqt` seed 43.
+- Evaluation as in Addendum 6 on the unchanged ET evaluation catalog (`data_v3_ET2`), with the
+  manifests of `work_v3_ET2`: all pairs for `pi`, `pi3A`, `v2info` (with and without the time delay);
+  the 100 000-pair manifests and the frozen analysis for every model, with the comparisons `pi` vs
+  `v2info`, `cqt`, `early`, `pi3A`, `pi_s43` vs `cqt_s43` and `cqt`, and the time-delay comparisons
+  of Addendum 6.
+- **These are the ET numbers that are reported.** For `pi` the efficiency at each operating point is
+  given for every seed, with the mean and the range over the four seeds; no seed is dropped. Paired
+  comparisons with the other networks use seed 42 of each, as registered, and are also given for the
+  other `pi` seeds. The results of the networks trained on `data_v3_ET` (Addenda 6 to 8) stay in
+  `results_uu/ET` as the record of what the uncorrected training times change.
+- The `pi_sp` run of Addendum 8 on `data_v3_ET` is not trained; the comparison is made on the
+  corrected catalog instead (next item). `pi` seed 45 on `data_v3_ET` was training when this was
+  written and is finished and scored.
+
+**Ablations on `data_v3_ET3`** (seed 42, each compared with `pi` seed 42 on identical pairs; both
+sides are reported whichever is better):
+
+- `pi_sp`: one common random sign for the two images of a lensed pair (`--sign-mode pair`).
+- `pi_un`: a third of the training negatives are pairs of two unlensed events
+  (`--unlensed-pair-fraction 0.3333`); the other two thirds keep the registered 70/30 rule. The
+  registered recipe has no such pair although the reported background consists of them. The
+  validation pairs that select the checkpoint are unchanged.
+- `pi_x2`: 80 000 steps instead of 40 000 (the cosine schedule and the amplitude curriculum stretch
+  with the number of steps). The validation AUC of the 40 000-step runs was still rising at the last
+  step; this run measures what the shorter schedule leaves unused.
+
+**Elliptical-NFW set at the S/N of the galaxy pairs.** The pairs of Addendum 7 are strongly magnified
+(median magnifications 28 and 25): the fainter image has a median network S/N of 98, against 20 for
+the galaxy pairs, so their efficiencies do not measure the response to the lens profile.
+`make_nfw_snr_matched.py` multiplies both images of every NFW pair by one common factor such that
+the fainter image has the network optimal S/N of the fainter image of the galaxy pair of the same
+source (`data_v3_ET2m`). A common factor is a change of the luminosity distance at fixed
+detector-frame parameters; flux ratio, delay, image types and waveforms stay those of the NFW pair,
+and the noise is regenerated from the recorded seeds. Manifests are rebuilt with the unchanged
+builder and seeds (the same pairs as in Addendum 7). Both NFW sets are scored by the retrained
+networks (`pi` seeds 42 and 43, `v2info`, `early`, `cqt`): all pairs for the PI-type networks and the
+frozen analysis on the 100 000-pair manifests for all, with the comparisons `pi` vs `cqt`, `early`,
+`v2info`. The matched set is the reported measure of robustness to the lens profile; the unscaled
+set is reported next to it. The S/N-binned comparison made after Addendum 7 is superseded by this.
+
+**Unchanged from earlier addenda and repeated for the retrained networks:** the detection
+reweighting of `pi` (with and without the time delay) and the staged-search model at fixed
+efficiency, both with the scripts already committed.

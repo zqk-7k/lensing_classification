@@ -75,13 +75,21 @@ class Bank:
         return np.where(kind == 1, idx, np.where(kind == 2, self.nL + idx, 2 * self.nL + idx))
 
 
-def sample_pairs(rng, n, lens_ids, unl_ids):
-    """Returns (left_row_kind, left_idx, right_kind, right_idx, label) arrays of length n."""
+def sample_pairs(rng, n, lens_ids, unl_ids, unl_pair_frac=0.0):
+    """Returns (left_row_kind, left_idx, right_kind, right_idx, label) arrays of length n.
+
+    unl_pair_frac > 0 (--unlensed-pair-fraction): that fraction of the negatives are two different
+    unlensed events; the rest keep the 70/30 rule. At 0 the random stream is that of the registered recipe.
+    """
     npos = n // 2
     lk, li, rk, ri, y = [], [], [], [], []
     src = rng.choice(lens_ids, npos)
     lk += [1] * npos; li += list(src); rk += [2] * npos; ri += list(src); y += [1] * npos
     for _ in range(n - npos):
+        if unl_pair_frac > 0 and rng.rand() < unl_pair_frac:
+            i, j = (int(k) for k in rng.choice(unl_ids, 2, replace=False))
+            lk.append(0); li.append(i); rk.append(0); ri.append(j); y.append(0)
+            continue
         i = int(rng.choice(lens_ids))
         if rng.rand() < 0.7:
             j = int(rng.choice(lens_ids))
@@ -152,6 +160,8 @@ def main():
                     help="event: an independent random sign per event (the registered recipe); "
                          "pair: the two images of a lensed system share one sign, unrelated events keep independent signs")
     ap.add_argument("--run-tag", default="", help="suffix of the run directory name after the variant")
+    ap.add_argument("--unlensed-pair-fraction", type=float, default=0.0,
+                    help="fraction of the training negatives that are pairs of unlensed events (registered recipe: 0)")
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     torch.backends.cudnn.benchmark = True
@@ -212,7 +222,7 @@ def main():
     run_loss, nrun = 0.0, 0
     for step in range(1, args.steps + 1):
         kappa = 1.0 + (args.kappa0 - 1.0) * max(0.0, 1.0 - step / (args.curriculum_frac * args.steps))
-        lk, li, rk, ri, y = sample_pairs(rng, args.batch, tr_l, tr_u)
+        lk, li, rk, ri, y = sample_pairs(rng, args.batch, tr_l, tr_u, args.unlensed_pair_fraction)
         n = args.batch
         offl, offr = rng.randint(0, L.MAX_OFF_UNITS + 1, n), rng.randint(0, L.MAX_OFF_UNITS + 1, n)
         sl = torch.as_tensor(np.where(rng.rand(n) < 0.5, -1.0, 1.0), device=dev, dtype=torch.float32)
