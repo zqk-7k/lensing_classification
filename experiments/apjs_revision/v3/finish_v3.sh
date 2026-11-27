@@ -70,14 +70,14 @@ for vt in $MODELS; do
   [ -f $A/${t}_allpairs_0228_sis.npz ] || $PY $V3/score_all_pairs.py --root $D --run-dir $run --manifest-dir $M0 --output-dir $A --tag $t \
       --device cuda:$GPU > $L/${T}_allpairs_$t.log 2>&1 || { echo "all-pairs scoring of $t failed"; continue; }
   for sfx in "" _tdc; do
-    grep -q efficiency_ci_with_threshold $A/${t}${sfx}.json 2>/dev/null && continue
+    grep -q roc_intervals $A/${t}${sfx}.json 2>/dev/null && continue
     $PY $V3/analyze_all_pairs.py --scores $A/${t}_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
         --output $A/${t}${sfx} $([ -n "$sfx" ] && echo --time-delay) > $L/${T}_analysis_${t}${sfx}.log 2>&1 || echo "analysis of $t$sfx failed"
   done
 done
 for t in pi pi_tdc; do
   [ -f $A/pi_allpairs_0228_sis.npz ] || break
-  grep -q efficiency_ci_with_threshold $A/${t}_detrw.json 2>/dev/null && continue
+  grep -q roc_intervals $A/${t}_detrw.json 2>/dev/null && continue
   $PY $V3/analyze_all_pairs.py --scores $A/pi_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
       --output $A/${t}_detrw --detection-reweight $([ $t = pi_tdc ] && echo --time-delay) > $L/${T}_analysis_${t}_detrw.log 2>&1 \
       || echo "reweighting of $t failed"

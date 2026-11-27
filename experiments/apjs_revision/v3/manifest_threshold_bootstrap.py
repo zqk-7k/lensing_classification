@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 TARGET_FPPS = (1e-2, 1e-3, 1e-4)
+ROC_GRID = [float(f) for f in np.logspace(-4, -1, 31)]   # ROC points written with intervals
 
 
 def interval(x):
@@ -96,6 +97,19 @@ def main():
                                                "ci": interval(eff[(x, f)][1] - eff[(y, f)][1]),
                                                "ci_with_threshold": interval(eff[(x, f)][2] - eff[(y, f)][2])} for f in TARGET_FPPS}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    n_roc = min(a.replicates, 2000)
+    roc = []
+    for t, m in M.items():
+        for f in ROC_GRID:
+            thr0 = m.thresholds(ones, f)
+            thr = m.thresholds(cal_mult[:n_roc], f)
+            total = (ev_mult[:n_roc] * m.detected(thr)).sum(1) / (ev_mult[:n_roc] @ m.pos_n)
+            lo, hi = interval(total)
+            roc.append({"model": t, "target_fpp": f, "threshold_logit": float(thr0[0]),
+                        "calibration_pairs_above": int((m.cal_score >= thr0[0]).sum()),
+                        "efficiency": float(m.detected(thr0).sum() / m.pos_n.sum()), "efficiency_lo": lo, "efficiency_hi": hi})
+    pd.DataFrame(roc).to_csv(str(a.out).replace(".json", "_roc.csv"), index=False)
+    res["roc_intervals"] = {"file": Path(str(a.out).replace(".json", "_roc.csv")).name, "replicates": n_roc}
     Path(a.out).write_text(json.dumps(res, indent=1))
     pc = lambda v: f"{100 * v:.1f}"
     for t in tags:

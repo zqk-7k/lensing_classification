@@ -154,6 +154,7 @@ def main():
     del i, j
     w_cal = cal["w_uu"] if RW else None
     n_cal_cell = np.bincount(cal_cell, weights=w_cal, minlength=nb * nb).astype(float)
+    ROC_GRID = [float(f) for f in np.logspace(-5, -1, 41)]          # ROC points that get an interval
     n_tail = min(len(cal["uu"]), max(10000, int(6 * max(TARGET_FPPS) * len(cal["uu"]))))
     tail = np.argpartition(-cal["uu"], n_tail - 1)[:n_tail]
     tail = tail[np.argsort(-cal["uu"][tail], kind="stable")]
@@ -183,9 +184,40 @@ def main():
     block_cum[np.arange(1, len(order) + 1), pos_block_desc] = pos_w_desc
     block_cum = np.cumsum(block_cum, axis=0)            # row k: weight of the k highest-scoring pairs, per block
 
-    def total_interval(f):  # efficiency with resampled thresholds and resampled evaluation blocks
-        k = np.searchsorted(-pos_desc, -thr_boot[f], "right")      # pairs with score >= threshold
-        return interval((weights * block_cum[k]).sum(1) / (weights @ pos_n))
+    def total_interval(f, thr=None, w_ev=None):  # efficiency with resampled thresholds and resampled evaluation blocks
+        thr = thr_boot[f] if thr is None else thr
+        w_ev = weights if w_ev is None else w_ev
+        k = np.searchsorted(-pos_desc, -thr, "right")      # pairs with score >= threshold
+        return interval((w_ev * block_cum[k]).sum(1) / (w_ev @ pos_n))
+
+    # the same for a grid of false-positive probabilities (ROC with intervals), with fewer replicates and a
+    # longer calibration tail
+    n_roc = min(a.bootstrap_replicates, 2000)
+    n_tail2 = min(len(cal["uu"]), int(4 * max(ROC_GRID) * len(cal["uu"])))
+    i, j = np.triu_indices(len(cal["unl"]), 1)
+    tail2 = np.argpartition(-cal["uu"], n_tail2 - 1)[:n_tail2]
+    tail2 = tail2[np.argsort(-cal["uu"][tail2], kind="stable")]
+    t2_score = cal["uu"][tail2]
+    t2_cell = (np.minimum(cb[i[tail2]], cb[j[tail2]]) * nb + np.maximum(cb[i[tail2]], cb[j[tail2]])).astype(np.intp)
+    t2_w = np.ones(n_tail2) if w_cal is None else w_cal[tail2]
+    del i, j, tail2
+    roc_thr = np.empty((len(ROC_GRID), n_roc))
+    c2 = np.empty(n_tail2)
+    for r in range(n_roc):
+        m = np.bincount(cal_draws[r], minlength=nb).astype(float)
+        pair_w = (np.outer(m, m) * tri).ravel()
+        np.take(pair_w, t2_cell, out=c2); np.multiply(c2, t2_w, out=c2); np.cumsum(c2, out=c2)
+        k = np.searchsorted(c2, np.asarray(ROC_GRID) * float(n_cal_cell @ pair_w), "left")
+        assert k.max() < n_tail2, "calibration tail too short for the ROC grid"
+        roc_thr[:, r] = t2_score[k]
+    c2_unit = np.cumsum(t2_w)
+    roc_band = []
+    for g, f in enumerate(ROC_GRID):
+        thr0 = float(t2_score[min(int(np.searchsorted(c2_unit, f * float(n_cal_cell.sum()), "left")), n_tail2 - 1)])
+        lo, hi = total_interval(f, roc_thr[g], weights[:n_roc])
+        roc_band.append({"target_fpp": f, "threshold_logit": thr0, "efficiency": wmean(ev["pos"] >= thr0, wp),
+                         "efficiency_lo": lo, "efficiency_hi": hi})
+    del t2_score, t2_cell, t2_w, c2
 
     ops = {}
     for f, thr in thresholds.items():
@@ -224,7 +256,9 @@ def main():
                       "evaluation_lensed_pairs": int(len(ev["pos"])), "evaluation_lensed_lensed_pairs": int(len(ev["ll"])),
                       "evaluation_lensed_unlensed_pairs": int(len(ev["lu"]))},
            "auc_vs_unlensed_pairs": auc, "operating_points": ops, "fixed_efficiency": keep,
-           "bootstrap_replicates": a.bootstrap_replicates, "seed": a.seed}
+           "bootstrap_replicates": a.bootstrap_replicates, "seed": a.seed,
+           "roc_intervals": {"file": f"{Path(a.output).name}_roc_intervals.csv", "replicates": n_roc,
+                             "note": "efficiency at 41 target false-positive probabilities with 95 % intervals that include the threshold uncertainty"}}
     if RW:
         ess = lambda w: float(w.sum() ** 2 / (w ** 2).sum())
         ratio_u = (um.snr_net20 / um.snr_net_ler).to_numpy(); ratio_l = np.r_[pm.snr_net20_1 / pm.snr_net_ler_1, pm.snr_net20_2 / pm.snr_net_ler_2]
@@ -242,6 +276,7 @@ def main():
     Path(f"{prefix}.json").write_text(json.dumps(out, indent=1))
     if not RW:  # the ROC below is unweighted; a reweighted run does not write it
         pd.DataFrame(roc).to_csv(f"{prefix}_roc.csv", index=False)
+    pd.DataFrame(roc_band).to_csv(f"{prefix}_roc_intervals.csv", index=False)
     print(json.dumps({k: out[k] for k in ("statistic", "counts", "auc_vs_unlensed_pairs", "detection_reweight") if k in out}, indent=1))
     for f, o in ops.items():
         print(f"P_f {f}: eff {100 * o['efficiency']:.1f} [{100 * o['efficiency_ci'][0]:.1f}, {100 * o['efficiency_ci'][1]:.1f}]  "
