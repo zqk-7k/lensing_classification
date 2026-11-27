@@ -407,9 +407,10 @@ The catalogs, the networks and every result are unaffected; only the description
 ## Addendum 15, 2026-11-27 (before any score on the enlarged-calibration manifests was analysed)
 
 What has been seen: as in Addendum 13. On the enlarged-calibration manifests of Addendum 12, bf16
-scores had been computed in a trial run of `finish_v3.sh` for four O4 networks (`pi`, `pi_s43`, `pi3A`,
-`v2info`); the frozen analysis has not been run on them and no efficiency from them has been read.
-They are set aside on the server (`predictions_uu_cal_bf16`) and are not used.
+scores had been computed in trial runs of `finish_v3.sh` for four O4 networks (`pi`, `pi_s43`, `pi3A`,
+`v2info`) and for the retrained ET network `pi`; the frozen analysis has not been run on them and no
+efficiency from them has been read. They are set aside on the server (`predictions_uu_cal_bf16`) and
+are not used.
 
 **One precision for all reported scores.** `infer_v3.py` scores under bf16 autocast unless told
 otherwise (the registered setting), which rounds the logits to a few thousand distinct values and
