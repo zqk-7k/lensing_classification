@@ -32,6 +32,11 @@ esac
 NFW_MODELS="pi:42:pi pi:43:pi_s43 v2info:42:v2info early:42:early cqt:42:cqt"
 only() { local out="" vt; for vt in $*; do case " $FINISH_ONLY " in *" ${vt##*:} "*) out="$out $vt" ;; esac; done; echo $out; }
 if [ -n "${FINISH_ONLY:-}" ]; then MODELS=$(only $MODELS); NFW_MODELS=$(only $NFW_MODELS); fi
+ready() {  # ready TAG: true unless FINISH_ONLY is set and does not name the run of this tag
+  [ -z "${FINISH_ONLY:-}" ] && return 0
+  case " $FINISH_ONLY " in *" ${1%_tdc} "*) return 0 ;; esac
+  return 1
+}
 RUNS=$W/runs; M0=$WM/manifests; M=$WM/manifests_uu; M2=$WM/manifests_uu_cal; A=$W/allpairs
 T=v3_fin_$CFG
 PAIRS="pi:v2info pi:cqt pi:early pi:pi3A pi:cqt_s43 pi_s43:cqt_s43 pi_sp:pi pi_un:pi pi_x2:pi"
@@ -67,6 +72,7 @@ compare() {  # compare PRED_DIR MANIFEST_DIR OUT_DIR FAMILY "A:B ..."
   mkdir -p $od
   for p in $*; do
     IFS=: read x y <<< "$p"
+    ready $x && ready $y || continue
     [ -f $pd/${x}_predictions_0228_${fam}.csv.gz ] && [ -f $pd/${y}_predictions_0228_${fam}.csv.gz ] || continue
     [ -f $od/${x}_vs_${y}/core/core_results.json ] && continue
     $PY $V3/compare_v3.py --pred-dir $pd --a $x --b $y --manifest-dir $md --out $od/${x}_vs_${y} --family $fam \
@@ -79,9 +85,10 @@ compare() {  # compare PRED_DIR MANIFEST_DIR OUT_DIR FAMILY "A:B ..."
 boot() {  # boot PRED_DIR FAMILY OUT_JSON "A:B ..."   (models: every prediction file present)
   local pd=$1 fam=$2 out=$3; shift 3
   local tags="" pairs=""
-  for f in $pd/*_predictions_0228_${fam}.csv.gz; do t=$(basename $f _predictions_0228_${fam}.csv.gz); tags="$tags,$t"; done
+  for f in $pd/*_predictions_0228_${fam}.csv.gz; do t=$(basename $f _predictions_0228_${fam}.csv.gz); ready $t && tags="$tags,$t"; done
   for p in $*; do
     IFS=: read x y <<< "$p"
+    ready $x && ready $y || continue
     [ -f $pd/${x}_predictions_0228_${fam}.csv.gz ] && [ -f $pd/${y}_predictions_0228_${fam}.csv.gz ] && pairs="$pairs,$p"
   done
   $PY $V3/manifest_threshold_bootstrap.py --pred-dir $pd --family $fam --models "${tags#,}" --pairs "${pairs#,}" --out $out \
