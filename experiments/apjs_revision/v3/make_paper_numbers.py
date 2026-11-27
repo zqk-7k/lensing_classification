@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Every number and table of the manuscript, from the exported result files.
 
-  make_paper_numbers.py --results results_uu --out <dir>
+  make_paper_numbers.py --results results_uu --out <dir> [--summary results_uu/README.md] [--strict]
 
 Writes into <dir>:
   numbers.tex    one line \\setval{key}{value} per number; the manuscript uses \\val{key}
   numbers.json   the same values with the file and field each one was read from (the ledger)
   table_*.tex    the bodies of the tables
+--summary writes the main results as Markdown tables from the same values; --strict stops when a network
+or a table cell that the manuscript needs is missing.
 
 Nothing is computed here beyond formatting, means and ranges over the training seeds, and ratios of
 tabulated quantities; every value is traced to a result file in numbers.json. A missing input file
@@ -17,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -564,23 +567,124 @@ def example(figures: Path | None):
         put(f"ex.type{i}", "I" * int(info["types"][i - 1]), src, f"types[{i - 1}]")
 
 
+def md(x: str) -> str:
+    """A generated value (LaTeX) as plain text for Markdown."""
+    x = x.replace("$+$", "+").replace("$-$", "−").replace("{,}", ",").replace("\\nodata", "n/a").replace("\\,", " ")
+    return re.sub(r"\\times10\^\{(-?\d+)\}", r"e\1", x)
+
+
+def summary_markdown() -> str:
+    """The main results as Markdown tables, from the same values as the manuscript."""
+    g = lambda key: md(v(key))
+    out = ["# Results of the v3 analysis", "",
+           "This file is written by `make_paper_numbers.py` from the result files in this directory; do not edit it.",
+           "Efficiencies are in percent, for the lensed pairs of the final-evaluation partition. The background is pairs of",
+           "unlensed events; thresholds are set on the calibration partition. Intervals are 95 % block-bootstrap intervals",
+           "that include the uncertainty of the thresholds. Directories: `ET3` (ET networks trained on `data_v3_ET3`,",
+           "evaluated on `data_v3_ET2`), `O4`, `ET3_NFW` and `ET3_NFWm` (elliptical NFW lenses, as generated and with",
+           "amplitudes scaled to the S/N of the galaxy pairs), `ET` and `ET_NFW` (the first ET networks, trained on",
+           "`data_v3_ET`; kept for the record), `bench` (timings). `PROTOCOL_V3.md` records what was decided when.", ""]
+    out += ["## PI-ResNet, four training seeds (background: all pairs of unlensed events)", ""]
+    for name in ("ET", "O4"):
+        out += [f"**{name}**", "", "| Seed | 1e-2 | 1e-3 | 1e-4 | 1e-5 | with time delay: 1e-2 | 1e-3 | 1e-4 | 1e-5 |", "|---|---|---|---|---|---|---|---|---|"]
+        for seed, short in (("42", "pi"), ("43", "pi43"), ("44", "pi44"), ("45", "pi45")):
+            out.append(f"| {seed} | " + " | ".join(g(f"{name}.{short}.{td}eff{n}") for td in ("", "td") for n in "2345") + " |")
+        out.append("| mean | " + " | ".join(g(f"{name}.seeds.{td}mean{n}") for td in ("", "td") for n in "2345") + " |")
+        out.append("| interval, seed 42 | " + " | ".join(g(f"{name}.pi.{td}ci{n}") for td in ("", "td") for n in "2345") + " |")
+        out.append("")
+    out += ["## The five networks (seed 42), AUC and efficiency at P_f = 1e-3", "",
+            "PI-ResNet, stream A only and reduced input: all pairs of unlensed events. Early fusion and CQT-DeiT: the common",
+            "set of pairs (calibration background: every within-block pair of calibration unlensed events).", ""]
+    def cell(name, short, td, what):
+        for prefix in (f"{name}.{short}.{td}", f"{name}.m.{short}.{td}"):
+            if prefix + what in VALUES:
+                return md(VALUES[prefix + what]["value"])
+        return "n/a"
+    for td, head in (("", "Network alone"), ("td", "With the time delay")):
+        out += [f"**{head}**", "", "| Network | ET AUC | ET | O4 AUC | O4 | NFW (S/N matched) AUC | NFW (S/N matched) |", "|---|---|---|---|---|---|---|"]
+        for label, short in NET_ROWS:
+            cells = []
+            for name in ("ET", "O4", "NFWm"):
+                cells += ["n/a", "n/a"] if td and name == "NFWm" else [cell(name, short, td, "auc"), f"{cell(name, short, td, 'eff3')} {cell(name, short, td, 'ci3')}".replace(" n/a", "")]
+            out.append(f"| {label.replace('--', '-')} | " + " | ".join(cells) + " |")
+        out.append("")
+    out += ["## Differences on the common set of pairs (percentage points, with 95 % intervals)", "",
+            "| Set | Difference | P_f = 1e-2 | P_f = 1e-3 |", "|---|---|---|---|"]
+    labels = {"pi": "PI-ResNet", "early": "early fusion", "cqt": "CQT-DeiT", "piA": "stream A only", "red": "reduced input",
+              "pisp": "common sign", "piun": "unlensed pairs in training", "pix2": "80,000 steps", "cqt43": "CQT-DeiT (seed 43)",
+              "pi43": "PI-ResNet (seed 43)", "pi44": "PI-ResNet (seed 44)", "pi45": "PI-ResNet (seed 45)"}
+    for name in ("ET", "O4", "NFWm"):
+        pairs = sorted({k.split(".")[2] for k in VALUES if k.startswith(f"{name}.d.") and "seed" not in k})
+        for pr in pairs:
+            a, b = pr.split("-")
+            td = " (both with the time delay)" if a.endswith("td") and b.endswith("td") else " (first with the time delay)" if a.endswith("td") else ""
+            la, lb = labels.get(a.removesuffix("td"), a), labels.get(b.removesuffix("td"), b)
+            out.append(f"| {name} | {la} − {lb}{td} | " + " | ".join(f"{g(f'{name}.d.{pr}.{n}')} {md(v(f'{name}.d.{pr}.ci{n}', ''))}" for n in "23") + " |")
+    out += ["", "## Variants of the ET analysis (seed 42)", "", "| Variant | 1e-2 | 1e-3 | 1e-4 | with time delay, 1e-3 |", "|---|---|---|---|---|"]
+    for label, short in (("PI-ResNet", "pi"), ("Common sign for the two images of a lensed pair", "pisp"), ("A third of the training negatives are pairs of unlensed events", "piun"),
+                         ("80,000 training steps", "pix2"), ("Windows displaced by up to 0.125 s at evaluation", "pijit"), ("Catalogs reweighted to a selection on the injected waveform", "pirw")):
+        out.append(f"| {label} | " + " | ".join(g(f"ET.{short}.eff{n}") for n in "234") + f" | {g(f'ET.{short}.tdeff3')} |")
+    out += ["", "## Fraction of unrelated pairs at or above the PI-ResNet thresholds (seed 42, final-evaluation partition)", "",
+            "| Set | Target P_f | two unlensed events | lensed image and unlensed event | images of two lensed sources |", "|---|---|---|---|---|"]
+    for name in ("ET", "O4"):
+        for n in "2345":
+            out.append(f"| {name} | 1e-{n} | {g(f'{name}.pi.fpp{n}')} {g(f'{name}.pi.fppci{n}')} | {g(f'{name}.pi.fppLU{n}')} | {g(f'{name}.pi.fppLL{n}')} |")
+    if "cost.ET.a.90.gua.A" in VALUES:
+        out += ["", "## Staged search at a fixed overall efficiency (CPU-years; `cost_model/staged_search_fixed_efficiency.csv`)", "",
+                "A: PO2.0, then joint parameter estimation. B: PI-ResNet with the time delay, then joint parameter estimation.",
+                "C: PI-ResNet, then PO2.0, then joint parameter estimation; the range is from independent to fully correlated",
+                "false positives of the two statistics. x is the fraction of the pairs recovered by A that B and C must recover.", "",
+                "| Events | PO2.0 cost per pair [s] | A | B (x = 0.90) | C (x = 0.90) | A/C | C (x = 0.99) | A/C |", "|---|---|---|---|---|---|---|---|"]
+        rng = lambda lo, hi: lo if lo == hi else f"{lo} to {hi}"
+        for c, label in (("O4", "200"), ("O5", "1e4"), ("ET", "1e5")):
+            for cb, cost in (("a", "0.1"), ("b", "1"), ("c", "10")):
+                k90, k99 = f"cost.{c}.{cb}.90.gua.", f"cost.{c}.{cb}.99.gua."
+                out.append(f"| {label} | {cost} | {g(k90 + 'A')} | {g(k90 + 'B')} | {rng(g(k90 + 'Cind'), g(k90 + 'Ccor'))} | {rng(g(k90 + 'ACcor'), g(k90 + 'ACind'))} | "
+                           f"{rng(g(k99 + 'Cind'), g(k99 + 'Ccor'))} | {rng(g(k99 + 'ACcor'), g(k99 + 'ACind'))} |")
+    return "\n".join(out) + "\n"
+
+
+def check_complete(tables: dict):
+    """Stops when a network or a table cell that the manuscript needs is missing (--strict)."""
+    problems = []
+    for name in ("ET", "O4"):
+        if v(f"{name}.seeds.n", "0") != "4" or v(f"{name}.seeds.tdn", "0") != "4":
+            problems.append(f"{name}: not four PI-ResNet seeds")
+    if v("cost.nseeds", "0") != "4":
+        problems.append("staged search: not four PI-ResNet runs")
+    expected = {"population": 8, "results": 12, "seeds": 0, "checks": 4, "staged": 0}   # cells that are empty by design
+    for name, n in expected.items():
+        if tables.get(name) is None:
+            problems.append(f"table {name} was not written")
+        elif tables[name].count("\\nodata") != n:
+            problems.append(f"table {name}: {tables[name].count(chr(92) + 'nodata')} empty cells, {n} expected")
+    if problems:
+        raise SystemExit("incomplete results:\n  " + "\n  ".join(problems))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True, type=Path)
     ap.add_argument("--figures", type=Path, default=None, help="output directory of make_paper_figures.py (for the example pair)")
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--summary", type=Path, default=None, help="also write the main results as a Markdown file")
+    ap.add_argument("--strict", action="store_true", help="stop when a network or a table cell that the manuscript needs is missing")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     for f in (allpairs, manifests, population, selection, background, training, staged):
         f(a.results)
     example(a.figures)
+    tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
+                                        ("checks", table_checks), ("staged", table_staged))}
+    if a.strict:
+        check_complete(tables)
     (a.out / "numbers.tex").write_text("".join(f"\\setval{{{k}}}{{{x['value']}}}\n" for k, x in sorted(VALUES.items())))
     (a.out / "numbers.json").write_text(json.dumps(dict(sorted(VALUES.items())), indent=1))
-    for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds), ("checks", table_checks),
-                    ("staged", table_staged)):
-        body = f()
+    for name, body in tables.items():
         if body is not None:
             (a.out / f"table_{name}.tex").write_text(body)
+    if a.summary:
+        a.summary.write_text(summary_markdown())
     print(f"{len(VALUES)} values written to {a.out}")
 
 
