@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FPP = {"2": "0.01", "3": "0.001", "4": "0.0001", "5": "1e-05"}
 TAGS = {"pi": "pi", "pi_s43": "pi43", "pi_s44": "pi44", "pi_s45": "pi45", "pi3A": "piA", "v2info": "red",
-        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "cqt": "cqt", "cqt_s43": "cqt43"}
+        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "early_s43": "early43", "cqt": "cqt", "cqt_s43": "cqt43"}
 SEEDS = ["pi", "pi_s43", "pi_s44", "pi_s45"]
 SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw_uu_cal"), "NFWm": ("ET3_NFWm", "nfwm_uu_cal"),
         "ETfirst": ("ET", "uu")}   # ETfirst: the ET networks trained on the first development catalog (data_v3_ET), kept for the record
@@ -112,6 +112,11 @@ def allpairs(res: Path):
                     for kk, field in (("ncalpairs", "calibration_unlensed_pairs"), ("nevalpairs", "evaluation_unlensed_pairs"),
                                       ("nlensed", "evaluation_lensed_pairs")):
                         put(f"{name}.{kk}", thousands(c[field]), src, f"counts.{field}")
+                    meta = load(d / f"pi_allpairs_0228_{'nfw' if name.startswith('NFW') else 'sis'}.metadata.json")
+                    if meta is not None:
+                        msrc = f"{sub}/pi_allpairs_0228_*.metadata.json"
+                        for kk, field in (("ncallensed", "calibration_lensed_ids"), ("ncalunl", "calibration_unlensed_ids"), ("nevalunl", "evaluation_unlensed_ids")):
+                            put(f"{name}.{kk}", thousands(meta["counts"][field]), msrc, f"counts.{field}")
         for td, suffix in (("", ""), ("td", "_tdc")):       # mean and range over the training seeds
             runs = [(t, load(d / f"{t}{suffix}.json")) for t in SEEDS]
             runs = [(t, j) for t, j in runs if j is not None]
@@ -136,8 +141,20 @@ def allpairs(res: Path):
                 put(f"{name}.pirw.{td}eff{n}", pct(js["operating_points"][f]["efficiency"]), src, f"operating_points[{f}].efficiency (reweighted)")
             if not td:
                 r = js["detection_reweight"]
-                put(f"{name}.pirw.ess", f"{r['effective_evaluation_lensed_pairs']:.0f}", src, "effective_evaluation_lensed_pairs")
+                put(f"{name}.pirw.ess", thousands(round(r['effective_evaluation_lensed_pairs'])), src, "effective_evaluation_lensed_pairs")
                 put(f"{name}.pirw.essunl", f"{r['effective_evaluation_unlensed_events']:.0f}", src, "effective_evaluation_unlensed_events")
+        for td, suffix in (("", ""), ("td", "_tdc")):       # reweighting to a selection on the S/N from the low-frequency limit (Addendum 17)
+            js = load(d / f"pi{suffix}_detrw5.json")
+            if js is None:
+                continue
+            src = f"{sub}/pi{suffix}_detrw5.json"
+            for n, f in FPP.items():
+                put(f"{name}.pirw5.{td}eff{n}", pct(js["operating_points"][f]["efficiency"]), src, f"operating_points[{f}].efficiency (reweighted)")
+            if not td:
+                r = js["detection_reweight"]
+                put(f"{name}.pirw5.ess", thousands(round(r['effective_evaluation_lensed_pairs'])), src, "effective_evaluation_lensed_pairs")
+                put(f"{name}.pirw5.essunl", thousands(round(r['effective_evaluation_unlensed_events'])), src, "effective_evaluation_unlensed_events")
+                put(f"{name}.pirw5.meanwunl", f"{r['mean_weight_unlensed_events']:.2f}", src, "mean_weight_unlensed_events")
 
 
 # ------------------------------------------------------------------ manifest analyses
@@ -435,6 +452,8 @@ def staged(res: Path):
     put("cost.jpe", f"{inp['joint_pe_per_pair_s'] / 3600:g}", src0, "staged_search.joint_pe_per_pair_s / 3600")
     put("cost.cevent", f"{inp['pi_resnet_event_cpu_s']:.3f}", src0, "staged_search.pi_resnet_event_cpu_s")
     put("cost.chead", sci(inp["pi_resnet_pair_cpu_s"]), src0, "staged_search.pi_resnet_pair_cpu_s")
+    put("cost.pehighfactor", f"{inp['pe_cost_sensitivity_factor']:g}", src0, "staged_search.pe_cost_sensitivity_factor")
+    put("cost.pehigh", f"{inp['pe_cost_sensitivity_factor'] * inp['pe_per_event_s'] / 3600:g}", src0, "pe_cost_sensitivity_factor x pe_per_event_s / 3600")
     # the measurements behind these two inputs, and the other timings quoted in the text
     cpu = json.loads((res / "bench" / "bench_cpu_1thread.json").read_text())
     gpu = json.loads((res / "bench" / "bench_gpu0_RTX5000Ada.json").read_text())
@@ -491,7 +510,22 @@ def staged(res: Path):
         put(k + "ACcor", sig(float(r["A_over_C_correlated_fp"]), 2), src, "A_over_C_correlated_fp")
         put(k + "k", f"{100 * float(r['pi_resnet_kept_fraction_k']):.1f}", src, "pi_resnet_kept_fraction_k")
         put(k + "pP", sig(100 * float(r["pi_resnet_fpp_at_k"]), 2), src, "pi_resnet_fpp_at_k, percent")
-        put(k + "pB", sci(float(r["B_pi_td_fpp"]), 0), src, "B_pi_td_fpp")
+        put(k + "pB", sci(float(r["B_pi_td_fpp"]), 1), src, "B_pi_td_fpp")
+        if "pi_resnet_td_fpp_at_k" in r:
+            put(k + "pPtd", sig(100 * float(r["pi_resnet_td_fpp_at_k"]), 2), src, "pi_resnet_td_fpp_at_k, percent")
+            put(k + "ACtdind", sig(float(r["A_over_Ctd_independent_fp"]), 2), src, "A_over_Ctd_independent_fp")
+            put(k + "ACtdcor", sig(float(r["A_over_Ctd_correlated_fp"]), 2), src, "A_over_Ctd_correlated_fp")
+            put(k + "AChighind", sig(float(r["A_over_C_independent_fp_pe_high"]), 2), src, "A_over_C_independent_fp_pe_high")
+            put(k + "AChighcor", sig(float(r["A_over_C_correlated_fp_pe_high"]), 2), src, "A_over_C_correlated_fp_pe_high")
+            A = float(r["A_cpu_years"])
+            put(k + "Ape", fmt(r["A_pe_cpu_years"]), src, "A_pe_cpu_years")
+            put(k + "Apo", fmt(r["A_po2_cpu_years"]), src, "A_po2_cpu_years")
+            put(k + "Ajpe", fmt(r["A_joint_pe_cpu_years"]), src, "A_joint_pe_cpu_years")
+            put(k + "Aposhare", f"{100 * float(r['A_po2_cpu_years']) / A:.0f}", src, "A_po2_cpu_years / A_cpu_years, percent")
+            put(k + "Ajpeshare", f"{100 * float(r['A_joint_pe_cpu_years']) / A:.0f}", src, "A_joint_pe_cpu_years / A_cpu_years, percent")
+            put(k + "rejected", f"{100 * (1 - float(r['pi_resnet_fpp_at_k'])):.0f}", src, "1 - pi_resnet_fpp_at_k, percent")
+            put(k + "savedhours", f"{(A - float(r['C_cpu_years_correlated_fp'])) * 8766:.0f}", src, "(A_cpu_years - C_cpu_years_correlated_fp) x 8766 hours")
+            put(k + "Ahours", f"{A * 8766:.0f}", src, "A_cpu_years x 8766 hours")
         put(k + "effmin", f"{100 * float(r['overall_efficiency_C_min']):.1f}", src, "overall_efficiency_C_min")
         put(k + "target", f"{100 * float(r['overall_efficiency_required']):.1f}", src, "overall_efficiency_required")
         put(k + "fev", f"{100 * float(r['C_events_needing_pe_fraction']):.0f}", src, "C_events_needing_pe_fraction")
@@ -529,12 +563,10 @@ NET_ROWS = [("PI-ResNet", "pi"), ("Stream A only", "piA"), ("Reduced input", "re
 
 
 def table_results():
-    """AUC and efficiency at P_f = 1e-3 of the five networks (seed 42): ET, O4, elliptical NFW; without and with the time delay."""
-    def cell(name, short, td, what):
-        for prefix in (f"{name}.{short}.{td}", f"{name}.m.{short}.{td}"):   # all pairs for the PI-type networks, manifests otherwise
-            if prefix + what in VALUES:
-                return VALUES[prefix + what]["value"]
-        return "\\nodata"
+    """AUC and efficiency at P_f = 1e-3 of the five networks (seed 42) on the common set of pairs: ET, O4, elliptical NFW;
+    without and with the time delay."""
+    def cell(name, short, td, what):                                       # every network on the common set of pairs
+        return v(f"{name}.m.{short}.{td}{what}")
     lines = []
     for td, head in (("", "Network alone"), ("td", "With the time delay")):
         lines.append(f"\\multicolumn{{7}}{{c}}{{{head}}} \\\\")
@@ -571,7 +603,8 @@ def table_seeds():
 def table_checks():
     rows = [("PI-ResNet (seed 42)", "pi", None), ("Common sign for the two images", "pisp", "pisp-pi"),
             ("Unlensed pairs among the training negatives", "piun", "piun-pi"), ("80,000 training steps", "pix2", "pix2-pi"),
-            ("Windows displaced by up to $\\pm0.125\\,$s", "pijit", None), ("Selection on the injected waveform", "pirw", None)]
+            ("Windows displaced by up to $\\pm0.125\\,$s", "pijit", None), ("Selection on the injected waveform", "pirw", None),
+            ("Selection on the S/N of the whole band", "pirw5", None)]
     lines = []
     for label, short, pair in rows:
         cells = [v(f"ET.{short}.eff{n}") for n in "234"] + [v(f"ET.{short}.tdeff3")]
@@ -697,7 +730,7 @@ def check_complete(tables: dict):
             problems.append(f"{name}: not four PI-ResNet seeds")
     if v("cost.nseeds", "0") != "4":
         problems.append("staged search: not four PI-ResNet runs")
-    expected = {"population": 8, "results": 12, "seeds": 0, "checks": 4, "staged": 0}   # cells that are empty by design
+    expected = {"population": 8, "results": 12, "seeds": 0, "checks": 5, "staged": 0}   # cells that are empty by design
     for name, n in expected.items():
         if tables.get(name) is None:
             problems.append(f"table {name} was not written")
