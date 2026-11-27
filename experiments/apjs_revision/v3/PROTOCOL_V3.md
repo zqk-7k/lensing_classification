@@ -309,3 +309,13 @@ set is reported next to it. The S/N-binned comparison made after Addendum 7 is s
 **Unchanged from earlier addenda and repeated for the retrained networks:** the detection
 reweighting of `pi` (with and without the time delay) and the staged-search model at fixed
 efficiency, both with the scripts already committed.
+
+## Addendum 11, 2026-11-27 (before any score with displaced windows was computed)
+
+**Sensitivity to the merger time.** Training displaces the window of every event by a uniform random
+offset of up to 0.125 s either way; evaluation uses the window aligned on the injected merger time.
+`score_all_pairs.py --offset-jitter-seed 20261127` scores the evaluation catalog with the window of
+every event displaced independently by an offset drawn as in training (tag `pi_jit`; `pi` seed 42 of
+Addendum 10 at ET, `pi` seed 42 at O4). Thresholds are set on the displaced calibration pairs. The
+efficiencies are reported next to those of the aligned windows. No network has been scored with
+displaced windows at this point.

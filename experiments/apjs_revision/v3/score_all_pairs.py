@@ -11,6 +11,10 @@ cost one encoder pass per event plus the head. Per partition (calibration, evalu
   lu       logits of every (lensed image, unlensed event) pair, shape (2n, m)
 
 together with the event indices. Stored noisy data, evaluation offsets, no augmentation, fp32.
+
+--offset-jitter-seed displaces the window of every event independently by a uniform random offset of
+up to +/-0.125 s in steps of 1/128 s (the distribution used in training) instead of the fixed
+evaluation offset; it measures the sensitivity of the scores to an error of the merger time.
 """
 from __future__ import annotations
 
@@ -39,6 +43,8 @@ def main():
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--pair-chunk", type=int, default=100000, help="pairs per head evaluation")
+    ap.add_argument("--offset-jitter-seed", type=int, default=None,
+                    help="random window offset per event, uniform over the training range (default: fixed evaluation offset)")
     a = ap.parse_args()
     dev = torch.device(a.device)
     root, run = Path(a.root), Path(a.run_dir)
@@ -59,11 +65,19 @@ def main():
         d = arr[kind]
         n = d["data_A"].shape[0]
         out = []
+        units = None
+        if a.offset_jitter_seed is not None:  # offset o in [0, MAX_OFF_UNITS]: stream A starts at 16 o, stream B at o
+            units = np.random.RandomState(a.offset_jitter_seed + {"img1": 1, "img2": 2, "unl": 3}[kind]).randint(0, L.MAX_OFF_UNITS + 1, n)
         for s in range(0, n, a.batch):
             e = min(n, s + a.batch)
-            x = {k: torch.from_numpy(np.asarray(d[k][s:e][:, :, off:off + length], dtype=np.float32)).to(dev)
-                 for k, length, off in (("data_A", L.WIN_A, L.EVAL_OFF_A), ("data_B", L.WIN_B, L.EVAL_OFF_B),
-                                        ("sig_A", L.WIN_A, L.EVAL_OFF_A))}
+            if units is None:
+                x = {k: torch.from_numpy(np.asarray(d[k][s:e][:, :, off:off + length], dtype=np.float32)).to(dev)
+                     for k, length, off in (("data_A", L.WIN_A, L.EVAL_OFF_A), ("data_B", L.WIN_B, L.EVAL_OFF_B),
+                                            ("sig_A", L.WIN_A, L.EVAL_OFF_A))}
+            else:
+                x = {k: torch.from_numpy(np.stack([np.asarray(d[k][r, :, mult * units[r]:mult * units[r] + length], dtype=np.float32)
+                                                   for r in range(s, e)])).to(dev)
+                     for k, length, mult in (("data_A", L.WIN_A, 16), ("data_B", L.WIN_B, 1), ("sig_A", L.WIN_A, 16))}
             xa, xb = L.prepare_inputs(v, n_det, x["sig_A"], None, x["data_A"], x["data_B"])
             out.append(model.features(xa, xb).float())
         return torch.cat(out)
@@ -110,7 +124,7 @@ def main():
     (od / f"{a.tag}_allpairs_0228_{fam}.metadata.json").write_text(json.dumps({
         "run_dir": str(run), "checkpoint": a.checkpoint, "checkpoint_step": ck.get("step"), "val_auc": ck.get("val_auc"),
         "checkpoint_sha256": hashlib.sha256((run / a.checkpoint).read_bytes()).hexdigest(), "variant": cfg["variant"],
-        "root": str(root), "precision": "fp32", "counts": {k: int(np.size(x)) for k, x in result.items()}}, indent=2))
+        "root": str(root), "precision": "fp32", "offset_jitter_seed": a.offset_jitter_seed, "counts": {k: int(np.size(x)) for k, x in result.items()}}, indent=2))
     print(f"wrote {path}", flush=True)
 
 
