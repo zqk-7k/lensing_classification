@@ -30,6 +30,11 @@ Per year of N events (n_pair = N (N - 1) / 2 pairs), in CPU-seconds:
       false positives) and min(p_P, p_B) (every false positive of the rarer stage also passes the
       other). Both ends are tabulated.
 
+Also tabulated (PROTOCOL_V3.md, Addendum 17): search C with the time delay included in the first stage
+(p_P read from the ROC of the statistic with the time delay, columns Ctd_*); the three parts of the cost
+of A (single-event PE, PO2.0, joint PE); and A and C with single-event PE more expensive by the factor
+"pe_cost_sensitivity_factor" of the inputs (columns *_pe_high), since C saves none of that part.
+
 Only the standard library is used. Inputs: the block "staged_search" of cost_model_inputs.json (values
 from the literature, each with its source) and the all-pairs results (ROC files) of the networks.
 """
@@ -68,6 +73,7 @@ def main():
     ss = inp["staged_search"]
     e_B, p_B, c_pe, C_J = ss["po2_efficiency"], ss["po2_fpp"], ss["pe_per_event_s"], ss["joint_pe_per_pair_s"]
     c_event, c_head = ss["pi_resnet_event_cpu_s"], ss["pi_resnet_pair_cpu_s"]
+    pe_factor = float(ss["pe_cost_sensitivity_factor"])
     rows = []
     for sub, cat in ((a.o4_dir, "O4-like year"), (a.o4_dir, "O5-like year"), (a.et_dir, "ET year")):
         N = ss["events_per_year"][cat]
@@ -78,6 +84,9 @@ def main():
                 continue
             for c_B in ss["po2_cost_per_pair_s"]:
                 A = N * c_pe + n_pair * c_B + p_B * n_pair * C_J
+                A_parts = {"A_pe_cpu_years": N * c_pe / YEAR, "A_po2_cpu_years": n_pair * c_B / YEAR,
+                           "A_joint_pe_cpu_years": p_B * n_pair * C_J / YEAR}
+                A_high = A + (pe_factor - 1.0) * N * c_pe
                 for x in ss["kept_fractions"]:
                     target = x * e_B
                     try:
@@ -91,6 +100,14 @@ def main():
                         base = N * c_event + n_pair * c_head + f_ev * N * c_pe + p_P * n_pair * c_B
                         C_ind = base + p_P * p_B * n_pair * C_J
                         C_cor = base + min(p_P, p_B) * n_pair * C_J
+                        high = (pe_factor - 1.0) * f_ev * N * c_pe          # the same search with more expensive single-event PE
+                        try:                                                # first stage with the time delay
+                            p_Pt = interp_fpp_at_eff(roc_td, k)
+                            f_evt = 1.0 - (1.0 - p_Pt) ** (N - 1)
+                            base_t = N * c_event + n_pair * c_head + f_evt * N * c_pe + p_Pt * n_pair * c_B
+                            Ct_ind, Ct_cor = base_t + p_Pt * p_B * n_pair * C_J, base_t + min(p_Pt, p_B) * n_pair * C_J
+                        except (ValueError, FileNotFoundError):
+                            p_Pt = f_evt = Ct_ind = Ct_cor = float("nan")
                         rows.append({
                             "catalog": cat, "events": N, "pi_resnet_run": tag, "po2_cost_per_pair_s": c_B,
                             "x_fraction_of_po2_pairs_required": x, "overall_efficiency_required": round(target, 4),
@@ -98,11 +115,20 @@ def main():
                             "pi_resnet_fpp_at_k": p_P,
                             "overall_efficiency_C_min": max(0.0, k + e_B - 1.0), "overall_efficiency_C_independent": k * e_B,
                             "overall_efficiency_C_max": min(k, e_B),
-                            "A_cpu_years": A / YEAR,
+                            "A_cpu_years": A / YEAR, **A_parts,
                             "B_pi_td_fpp": p_td, "B_pairs_to_joint_pe": p_td * n_pair, "B_cpu_years": B / YEAR,
                             "C_events_needing_pe_fraction": f_ev, "C_pairs_to_po2": p_P * n_pair,
                             "C_cpu_years_independent_fp": C_ind / YEAR, "C_cpu_years_correlated_fp": C_cor / YEAR,
                             "A_over_C_independent_fp": A / C_ind, "A_over_C_correlated_fp": A / C_cor,
+                            "C_po2_cpu_years": p_P * n_pair * c_B / YEAR,
+                            "C_joint_pe_cpu_years_independent_fp": p_P * p_B * n_pair * C_J / YEAR,
+                            "C_joint_pe_cpu_years_correlated_fp": min(p_P, p_B) * n_pair * C_J / YEAR,
+                            "pi_resnet_td_fpp_at_k": p_Pt, "Ctd_events_needing_pe_fraction": f_evt,
+                            "Ctd_cpu_years_independent_fp": Ct_ind / YEAR, "Ctd_cpu_years_correlated_fp": Ct_cor / YEAR,
+                            "A_over_Ctd_independent_fp": A / Ct_ind, "A_over_Ctd_correlated_fp": A / Ct_cor,
+                            "pe_cost_sensitivity_factor": pe_factor,
+                            "A_cpu_years_pe_high": A_high / YEAR,
+                            "A_over_C_independent_fp_pe_high": A_high / (C_ind + high), "A_over_C_correlated_fp_pe_high": A_high / (C_cor + high),
                             "single_event_pe_cpu_years": N * c_pe / YEAR})
     with open(a.out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

@@ -505,3 +505,46 @@ and reported next to seed 42. The comparison between PI-ResNet and early fusion 
 conclusion about the pairwise layer and so far rests on one training of early fusion, while PI-ResNet
 trainings with different seeds differ by more than the statistical intervals. Neither run has been
 trained.
+
+## Addendum 17, 2026-11-27 (further descriptive analyses and sensitivity checks; designed after the results named in Addendum 16 had been seen)
+
+These additions answer questions raised when the draft of the paper was read against the results of
+the seed-42 networks on the uncorrected catalogs. Like those of Addendum 13 they describe the trained
+networks or the cost model; none changes a registered comparison, and they are reported as
+exploratory. None had been run on scores of the corrected catalogs when this was written.
+
+- **Thresholds per range of mass** (`background_anatomy.py`, file `<tag>_mass_conditional.csv`). The
+  efficiency and the false-positive probability both depend on the detector-frame mass, so the
+  efficiency at one threshold for all pairs does not say whether heavy lensed pairs are recognized
+  better or merely admitted more easily. The unlensed events are divided into five ranges of total
+  mass with equal numbers of calibration events; in each range the threshold for P_f = 1e-2 and 1e-3
+  is set on the calibration pairs whose two events lie in the range, and the efficiency of the
+  final-evaluation lensed pairs of that total mass is given at that threshold and at the threshold of
+  the whole background.
+- **Sidereal offset at a given S/N** (`selection_function.py`). For delays above one sidereal day,
+  the efficiency in bins of the distance of the delay from a whole number of sidereal days, within
+  the quartiles and within the two halves of the S/N of the fainter image, with Wilson intervals; and
+  the efficiency of the pairs that contain a type-III image (elliptical-NFW sets).
+- **Selection on the whole band** (`analyze_all_pairs.py --detection-reweight --reweight-snr low`,
+  tags `pi_detrw5`, `pi_tdc_detrw5`). The catalogs were selected on the S/N from 20 Hz, also at ET
+  where the data start at 5 Hz. Every event is weighted by the ratio of its detection probability
+  with the S/N of the injected waveform from the low-frequency limit of the data to that with the S/N
+  used for the selection, and thresholds and efficiencies are recomputed. The weighted catalog cannot
+  contain events that the selection from 20 Hz never admits, and the weights are broad; the effective
+  numbers of events are reported with the result, which is an estimate of the direction and size of
+  the effect and not a substitute for catalogs selected on the whole band.
+- **Catalog summary** (`population_summary.py`): the share of the squared S/N inside the 2 s window
+  of stream A, the leading-order duration of the signals from 20 Hz and from the low-frequency limit,
+  the mean number of detected images per lensed system and the fraction of detected events that are
+  lensed images, the unlensed events removed by the mass limit, the local merger-rate density of the
+  draws.
+- **Staged-search model** (`cost_model/staged_search_fixed_efficiency.py`): search C also with the
+  time delay in the first stage; the three parts of the cost of search A; and A and C with
+  single-event parameter estimation a hundred times more expensive (`pe_cost_sensitivity_factor`, an
+  illustration, since the half hour taken from the PO2.0 test is for a fast sampler with an
+  aligned-spin, dominant-mode waveform and search C saves none of that part).
+- **Effect of the sign correction** (`export_results.py`, file `sign_correction_effect.json`): the
+  comparison promised in Addendum 16.
+- **Timings**: `bench_v3.py --precision fp32` on the GPU, since the scores are computed in fp32 and
+  the GPU timings of 2026-11-08 were taken under bf16 autocast; the outputs of
+  `checks/antenna_rotation_check.py` of 2026-11-26 are added to `results_uu/checks/`.

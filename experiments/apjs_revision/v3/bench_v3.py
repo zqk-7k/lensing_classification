@@ -30,15 +30,23 @@ def main():
     ap.add_argument("--batch", type=int, default=None); ap.add_argument("--reps", type=int, default=None)
     ap.add_argument("--n-det", type=int, default=3); ap.add_argument("--fmin", type=float, default=5.0)
     ap.add_argument("--pretrained", default=str(L.ROOT / "artifacts/pretrained/deit_tiny_distilled_patch16_224-b40b3cf7.pth"))
+    ap.add_argument("--precision", choices=("auto", "fp32"), default="auto",
+                    help="auto: bfloat16 autocast on a GPU and fp32 on a CPU (the earlier behaviour); fp32: 32-bit on either")
+    ap.add_argument("--repeat", type=int, default=1, help="repeat every timing and keep the fastest (for a machine that is not idle)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     dev = torch.device(a.device); gpu = dev.type == "cuda"
     torch.set_num_threads(a.threads)
     bs = a.batch or (512 if gpu else 16); reps = a.reps or (20 if gpu else 5)
     sync = (lambda: torch.cuda.synchronize(dev)) if gpu else (lambda: None)
-    ctx = (lambda: torch.autocast("cuda", dtype=torch.bfloat16)) if gpu else (lambda: torch.autocast("cpu", enabled=False))
-    res = {"device": str(dev), "threads": a.threads, "batch": bs,
-           "gpu_name": torch.cuda.get_device_name(dev) if gpu else None}
+    bf16 = gpu and a.precision == "auto"
+    ctx = (lambda: torch.autocast("cuda", dtype=torch.bfloat16)) if bf16 else (lambda: torch.autocast(dev.type, enabled=False))
+    cpu_model = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), None)
+    res = {"device": str(dev), "threads": a.threads, "batch": bs, "precision": "bf16 autocast" if bf16 else "fp32",
+           "gpu_name": torch.cuda.get_device_name(dev) if gpu else None, "cpu_model": cpu_model, "repeat": a.repeat}
+    global timeit
+    once = timeit
+    timeit = lambda fn, reps, sync: min(once(fn, reps, sync) for _ in range(a.repeat))
     A = torch.randn(bs, a.n_det, L.WIN_A, device=dev); B = torch.randn(bs, a.n_det, L.WIN_B, device=dev)
     with torch.no_grad():
         for variant in ("pi", "early", "cqt"):

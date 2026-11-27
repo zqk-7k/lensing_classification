@@ -19,6 +19,11 @@ which the catalogs were selected, and that of the injected waveform (IMRPhenomXP
 spins). A pair carries the product of its two events' weights. The weighted catalog is the one a
 selection on the injected waveform would have produced; thresholds, efficiencies and false-positive
 probabilities are recomputed with these weights.
+
+With --detection-reweight --reweight-snr low the numerator uses the S/N of the injected waveform from the
+low-frequency limit of the data instead of from 20 Hz (PROTOCOL_V3.md, Addendum 17): the weighted catalog
+is an estimate of the one a selection on the whole band would have produced. The estimate cannot contain
+events that the selection from 20 Hz never admits; the effective numbers of events are reported.
 """
 from __future__ import annotations
 
@@ -48,6 +53,8 @@ def main():
     ap.add_argument("--output", required=True, help="output prefix")
     ap.add_argument("--time-delay", action="store_true")
     ap.add_argument("--detection-reweight", action="store_true")
+    ap.add_argument("--reweight-snr", choices=("20", "low"), default="20",
+                    help="numerator of the weights: injected S/N from 20 Hz (default) or from the low-frequency limit of the data")
     ap.add_argument("--snr-threshold", type=float, default=8.0)
     ap.add_argument("--bootstrap-replicates", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=20261126)
@@ -62,8 +69,9 @@ def main():
         assert (pm.catalog_index.to_numpy() == np.arange(len(pm))).all() and (um.catalog_index.to_numpy() == np.arange(len(um))).all()
         n_det = sum(c.startswith("snr_") and c[4:] not in ("net", "net20", "best_det", "win_A", "win_B", "net_ler") for c in um.columns)
         pdet = lambda rho: ncx2.sf(a.snr_threshold ** 2, 2 * n_det, np.asarray(rho, float) ** 2)
-        w_img = np.c_[pdet(pm.snr_net20_1) / pdet(pm.snr_net_ler_1), pdet(pm.snr_net20_2) / pdet(pm.snr_net_ler_2)]
-        w_unl_all = pdet(um.snr_net20) / pdet(um.snr_net_ler)
+        num = "snr_net20" if a.reweight_snr == "20" else "snr_net"
+        w_img = np.c_[pdet(pm[f"{num}_1"]) / pdet(pm.snr_net_ler_1), pdet(pm[f"{num}_2"]) / pdet(pm.snr_net_ler_2)]
+        w_unl_all = pdet(um[num]) / pdet(um.snr_net_ler)
 
     td = None
     if a.time_delay:
@@ -264,6 +272,7 @@ def main():
         ratio_u = (um.snr_net20 / um.snr_net_ler).to_numpy(); ratio_l = np.r_[pm.snr_net20_1 / pm.snr_net_ler_1, pm.snr_net20_2 / pm.snr_net_ler_2]
         out["detection_reweight"] = {
             "detectors": int(n_det), "snr_threshold": a.snr_threshold,
+            "numerator_snr": "injected waveform from 20 Hz" if a.reweight_snr == "20" else "injected waveform from the low-frequency limit of the data",
             "note": "fpp_lensed_lensed, fpp_lensed_unlensed and the AUC are not reweighted; no ROC file is written",
             "injected_over_ler_snr_unlensed_5_50_95": [float(v) for v in np.quantile(ratio_u, [0.05, 0.5, 0.95])],
             "injected_over_ler_snr_lensed_images_5_50_95": [float(v) for v in np.quantile(ratio_l, [0.05, 0.5, 0.95])],

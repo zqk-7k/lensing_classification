@@ -8,7 +8,7 @@ control, and write the per-pair scores of the lensed pairs.
 Copied (absolute paths inside the files are made relative to --base or to the repository):
   all-pairs analyses        <tag>.json, <tag>_roc.csv, <tag>_roc_intervals.csv, <tag>_allpairs_*.metadata.json
   manifest analyses         collected_<set>.json, threshold_bootstrap_<set>.{json,txt}, ..._roc.csv,
-                            pair_manifest_audit_<set>.json                       (<set>: uu, uu_cal)
+                            pair_manifest_audit_<set>.json                       (<set>: uu_cal)
   training                  training/<run>_{history.csv,summary.json,config.json}
   ET3 only                  the same for the elliptical-NFW sets, in <out>_NFW (unscaled) and <out>_NFWm
                             (amplitudes scaled to the S/N of the galaxy pairs)
@@ -103,6 +103,31 @@ def export_allpairs(src: Path, dst: Path, base: Path, root: Path, fam: str, mani
         print(f"  {tag}: {n} lensed pairs", flush=True)
 
 
+def sign_correction_effect(work: Path, dst: Path):
+    """Efficiencies before and after the correction of the type-II sign (PROTOCOL_V3.md, Addendum 16), for the
+    networks that had been scored on the uncorrected catalogs; the thresholds must be the same."""
+    old_dir, out = work / "before_sign_fix" / "allpairs", {}
+    for old in sorted(old_dir.glob("*.json")) if old_dir.is_dir() else []:
+        new = work / "allpairs" / old.name
+        if "detrw" in old.name or "jit" in old.name or not new.exists():
+            continue
+        a, b = json.loads(old.read_text()), json.loads(new.read_text())
+        if Path(a["scores"]).name != Path(b["scores"]).name:
+            continue
+        if a.get("statistic") != b.get("statistic"):
+            continue
+        row = {}
+        for f, o in a["operating_points"].items():
+            n = b["operating_points"][f]
+            same_thr = abs(o["threshold_logit"] - n["threshold_logit"]) < 1e-4
+            row[f] = {"efficiency_before": o["efficiency"], "efficiency_after": n["efficiency"],
+                      "threshold_unchanged": bool(same_thr), "achieved_fpp_before": o["achieved_fpp"], "achieved_fpp_after": n["achieved_fpp"]}
+        out[old.stem] = row
+    if out:
+        (dst / "sign_correction_effect.json").write_text(json.dumps(out, indent=1))
+        print("  sign correction:", {t: [round(100 * (r[f]["efficiency_after"] - r[f]["efficiency_before"]), 2) for f in r] for t, r in out.items()}, flush=True)
+
+
 def export_manifest_sets(work: Path, dst: Path, base: Path, sets, manifest_dirs):
     for s in sets:
         for name in (f"collected_{s}.json", f"threshold_bootstrap_{s}.json", f"threshold_bootstrap_{s}.txt",
@@ -127,7 +152,8 @@ def main():
         root, work, wman = base / "data_v3_O4", base / "work_v3_O4", base / "work_v3_O4"
     print(a.cfg, "galaxy lenses", flush=True)
     export_allpairs(work / "allpairs", out, base, root, "SIS", wman / "manifests", td=True)
-    export_manifest_sets(work, out, base, ("uu", "uu_cal"), {"uu": wman / "manifests_uu", "uu_cal": wman / "manifests_uu_cal"})
+    sign_correction_effect(work, out)
+    export_manifest_sets(work, out, base, ("uu_cal",), {"uu_cal": wman / "manifests_uu_cal"})
     for run in sorted((work / "runs").glob("*_seed*")):
         for name in ("history.csv", "summary.json", "config.json"):
             if (run / name).exists() and (run / "summary.json").exists():

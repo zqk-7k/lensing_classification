@@ -11,8 +11,11 @@ Output <tag>_selection.csv, one row per bin, statistic and false-positive probab
   one-dimensional  rho_min, rho_max (network S/N of the fainter and of the louder image, from the low-
                    frequency limit of the data), mtot_det, mchirp_det (detector frame), mass_ratio,
                    delay_days, sidereal_offset (distance of the delay from a whole number of sidereal
-                   days, in days, for delays above one day), image_types, n_images
-  two-dimensional  rho_min x mtot_det, rho_min x delay_days, m1_det x m2_det
+                   days, in days, for delays above one day), image_types, n_images, has_type_III
+  two-dimensional  rho_min x mtot_det, rho_min x delay_days, m1_det x m2_det;
+                   rho_min x sidereal_offset (quartiles of rho_min; offset below 0.05, 0.05 to 0.3, above
+                   0.3 days) and rho_half x sidereal_offset (the two halves of rho_min; the bins of the
+                   one-dimensional table), both for delays above one day (PROTOCOL_V3.md, Addendum 17)
 Intervals are Wilson 95 % intervals at the fixed threshold: lensed pairs come from different systems
 and are independent given the threshold. They do not contain the threshold uncertainty, which is
 common to all bins.
@@ -30,6 +33,7 @@ SIDEREAL_DAY_S = 86164.0905
 TARGETS = ("0.01", "0.001")
 ONE_D = {"rho_min": 8, "rho_max": 8, "mtot_det": 8, "mchirp_det": 8, "mass_ratio": 6, "delay_days": 8}
 SIDEREAL_EDGES = [0.0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5]
+SIDEREAL_CLASSES = [0.0, 0.05, 0.3, 0.5]
 M_GRID = [0.0, 20.0, 30.0, 45.0, 65.0, 100.0, 150.0, np.inf]
 
 
@@ -60,6 +64,7 @@ def add_properties(d: pd.DataFrame) -> pd.DataFrame:
     d["sidereal_offset"] = np.where(np.abs(d.delay_s) > SIDEREAL_DAY_S, np.minimum(phase, 1.0 - phase), np.nan)
     types = {1: "I", 2: "II", 3: "III"}
     d["image_types"] = [types[int(a)] + "-" + types[int(b)] for a, b in zip(d.type_1, d.type_2)]
+    d["has_type_III"] = np.where((d.type_1 == 3) | (d.type_2 == 3), "yes", "no")
     return d
 
 
@@ -92,7 +97,7 @@ def main():
             k = int(flag[mask].sum())
             c0, c1 = wilson(k, n)
             rows.append({"kind": kind, "variable": var, "label": label, "x_lo": lo, "x_hi": hi, "y_lo": lo2, "y_hi": hi2,
-                         "x_median": float(np.median(ev[var.split(" x ")[0]].to_numpy()[mask])) if n and kind != "category" else np.nan,
+                         "x_median": float(np.median(ev[var.split(" x ")[0].replace("rho_half", "rho_min")].to_numpy()[mask])) if n and kind != "category" else np.nan,
                          "statistic": name, "target_fpp": float(f), "n": n, "detected": k,
                          "efficiency": k / n if n else np.nan, "ci_low": c0, "ci_high": c1})
 
@@ -104,7 +109,7 @@ def main():
     so = ev.sidereal_offset.to_numpy()
     for lo, hi in zip(SIDEREAL_EDGES[:-1], SIDEREAL_EDGES[1:]):
         emit("1d", "sidereal_offset", (so >= lo) & (so < hi if hi < 0.5 else so <= hi), lo, hi)
-    for var in ("image_types", "n_images"):
+    for var in ("image_types", "n_images", "has_type_III"):
         for value in sorted(ev[var].unique()):
             emit("category", var, (ev[var] == value).to_numpy(), np.nan, np.nan,
                  label=str(value) if isinstance(value, str) else str(int(value)))
@@ -116,6 +121,15 @@ def main():
         for c1 in range(len(e1) - 1):
             for c2 in range(len(e2) - 1):
                 emit("2d", f"rho_min x {var2}", (b1 == c1) & (b2 == c2), e1[c1], e1[c1 + 1], e2[c2], e2[c2 + 1])
+    # delays above one sidereal day: distance from a whole number of sidereal days, at a given S/N
+    long_delay = np.isfinite(so)
+    for var, e_rho, e_sid in (("rho_min x sidereal_offset", e1, SIDEREAL_CLASSES),
+                              ("rho_half x sidereal_offset", quantile_edges(cal.rho_min.to_numpy(), 2), SIDEREAL_EDGES)):
+        br = np.digitize(ev.rho_min.to_numpy(), e_rho[1:-1])
+        for c1 in range(len(e_rho) - 1):
+            for lo, hi in zip(e_sid[:-1], e_sid[1:]):
+                m = long_delay & (br == c1) & (so >= lo) & (so < hi if hi < 0.5 else so <= hi)
+                emit("2d", var, m, e_rho[c1], e_rho[c1 + 1], lo, hi)
     g = np.array(M_GRID)
     bm1, bm2 = np.digitize(ev.mass_1.to_numpy(), g[1:-1]), np.digitize(ev.mass_2.to_numpy(), g[1:-1])
     for c1 in range(len(g) - 1):
@@ -125,7 +139,7 @@ def main():
                 emit("2d", "mass_1 x mass_2", m, g[c1], g[c1 + 1], g[c2], g[c2 + 1])
     out = pd.DataFrame(rows)
     for (kind, var, name, f), grp in out.groupby(["kind", "variable", "statistic", "target_fpp"]):
-        if var != "sidereal_offset":
+        if "sidereal_offset" not in var:
             assert grp.n.sum() == len(ev), (kind, var, grp.n.sum(), len(ev))
     path = res / f"{a.tag}_selection.csv"
     out.to_csv(path, index=False, float_format="%.6g")

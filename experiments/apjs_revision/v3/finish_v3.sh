@@ -5,7 +5,8 @@
 #                                                  runs are still being trained or scored)
 # ET3: the ET networks retrained on data_v3_ET3 (work_v3_ET3), evaluated on data_v3_ET2. O4: work_v3_O4.
 # 1. all-pairs analysis of every PI-type run (with and without the time delay), with the intervals that
-#    include the threshold uncertainty; detection reweighting of pi;
+#    include the threshold uncertainty; detection reweighting of pi (to the injected waveform, and to a
+#    selection on the whole band, Addendum 17);
 # 2. manifests whose calibration background is every within-block pair of calibration unlensed events;
 #    every model scored on them in fp32 (PI-type models: the all-pairs scores of these pairs; early fusion
 #    and CQT-DeiT: infer_v3.py --precision fp32), the time-delay statistic, the frozen analysis and its
@@ -114,6 +115,13 @@ for t in pi pi_tdc; do
   $PY $V3/analyze_all_pairs.py --scores $A/pi_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
       --output $A/${t}_detrw --detection-reweight $([ $t = pi_tdc ] && echo --time-delay) > $L/${T}_analysis_${t}_detrw.log 2>&1 \
       || echo "reweighting of $t failed"
+done
+for t in pi pi_tdc; do   # Addendum 17: weights towards a selection on the S/N from the low-frequency limit of the data
+  [ -f $A/pi_allpairs_0228_sis.npz ] || break
+  grep -q roc_intervals $A/${t}_detrw5.json 2>/dev/null && continue
+  $PY $V3/analyze_all_pairs.py --scores $A/pi_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
+      --output $A/${t}_detrw5 --detection-reweight --reweight-snr low $([ $t = pi_tdc ] && echo --time-delay) \
+      > $L/${T}_analysis_${t}_detrw5.log 2>&1 || echo "full-band reweighting of $t failed"
 done
 echo "[$(date +%m-%d\ %H:%M)] all pairs"
 
