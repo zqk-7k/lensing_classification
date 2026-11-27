@@ -1,0 +1,507 @@
+#!/usr/bin/env python3
+"""Every number and table of the manuscript, from the exported result files.
+
+  make_paper_numbers.py --results results_uu --out <dir>
+
+Writes into <dir>:
+  numbers.tex    one line \\setval{key}{value} per number; the manuscript uses \\val{key}
+  numbers.json   the same values with the file and field each one was read from (the ledger)
+  table_*.tex    the bodies of the tables
+
+Nothing is computed here beyond formatting, means and ranges over the training seeds, and ratios of
+tabulated quantities; every value is traced to a result file in numbers.json. A missing input file
+leaves its keys undefined (the manuscript then fails to compile where they are used).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+FPP = {"2": "0.01", "3": "0.001", "4": "0.0001", "5": "1e-05"}
+TAGS = {"pi": "pi", "pi_s43": "pi43", "pi_s44": "pi44", "pi_s45": "pi45", "pi3A": "piA", "v2info": "red",
+        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "cqt": "cqt", "cqt_s43": "cqt43"}
+SEEDS = ["pi", "pi_s43", "pi_s44", "pi_s45"]
+SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw_uu_cal"), "NFWm": ("ET3_NFWm", "nfwm_uu_cal")}
+
+VALUES: dict[str, dict] = {}
+
+
+def put(key, value, source, note=""):
+    assert key not in VALUES, f"duplicate key {key}"
+    VALUES[key] = {"value": str(value), "source": source, "note": note}
+
+
+def pct(x, digits=1):
+    return f"{100 * x:.{digits}f}"
+
+
+def ci(c, digits=1):
+    return f"[{100 * c[0]:.{digits}f}, {100 * c[1]:.{digits}f}]"
+
+
+def signed(x, digits=1):
+    return f"{100 * x:+.{digits}f}".replace("-", "$-$").replace("+", "$+$")
+
+
+def signed_ci(c, digits=1):
+    f = lambda v: f"{100 * v:+.{digits}f}".replace("-", "$-$").replace("+", "$+$")
+    return f"[{f(c[0])}, {f(c[1])}]"
+
+
+def sci(x, digits=1):
+    """1.03e-3 -> 1.0\\times10^{-3} (math mode)."""
+    m, e = f"{x:.{digits}e}".split("e")
+    return f"{m}\\times10^{{{int(e)}}}"
+
+
+def thousands(n):
+    return f"{int(n):,}".replace(",", "{,}")
+
+
+def sig(x, n=2):
+    return f"{float(f'{x:.{n}g}'):g}"
+
+
+def sig3(x):
+    """Three significant digits without exponent: 12.7, 98.0, 257, 0.00523."""
+    x = float(x)
+    if x >= 100:
+        return f"{x:.0f}"
+    if x >= 10:
+        return f"{x:.1f}"
+    if x >= 0.1:
+        return f"{x:.2f}"
+    return f"{float(f'{x:.2g}'):g}"
+
+
+def load(path: Path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+# ------------------------------------------------------------------ all-pairs analyses
+def allpairs(res: Path):
+    for name, (sub, _) in SETS.items():
+        d = res / sub
+        for tag, short in TAGS.items():
+            for td, suffix in (("", ""), ("td", "_tdc")):
+                js = load(d / f"{tag}{suffix}.json")
+                if js is None:
+                    continue
+                src = f"{sub}/{tag}{suffix}.json"
+                k = f"{name}.{short}.{td}"
+                put(k + "auc", f"{js['auc_vs_unlensed_pairs']:.4f}", src, "auc_vs_unlensed_pairs")
+                for n, f in FPP.items():
+                    o = js["operating_points"][f]
+                    put(f"{k}eff{n}", pct(o["efficiency"]), src, f"operating_points[{f}].efficiency")
+                    put(f"{k}ci{n}", ci(o["efficiency_ci_with_threshold"]), src, f"operating_points[{f}].efficiency_ci_with_threshold")
+                    put(f"{k}fpp{n}", sci(o["achieved_fpp"]), src, f"operating_points[{f}].achieved_fpp")
+                    put(f"{k}fppci{n}", f"[{sci(o['fpp_ci'][0])},\\,{sci(o['fpp_ci'][1])}]", src, f"operating_points[{f}].fpp_ci")
+                    put(f"{k}fppLL{n}", sci(o["fpp_lensed_lensed"]), src, f"operating_points[{f}].fpp_lensed_lensed")
+                    put(f"{k}fppLU{n}", sci(o["fpp_lensed_unlensed"]), src, f"operating_points[{f}].fpp_lensed_unlensed")
+                    put(f"{k}ncal{n}", thousands(o["calibration_pairs_above"]), src, f"operating_points[{f}].calibration_pairs_above")
+                if tag == "pi" and not td:
+                    c = js["counts"]
+                    for kk, field in (("ncalpairs", "calibration_unlensed_pairs"), ("nevalpairs", "evaluation_unlensed_pairs"),
+                                      ("nlensed", "evaluation_lensed_pairs")):
+                        put(f"{name}.{kk}", thousands(c[field]), src, f"counts.{field}")
+        for td, suffix in (("", ""), ("td", "_tdc")):       # mean and range over the training seeds
+            runs = [(t, load(d / f"{t}{suffix}.json")) for t in SEEDS]
+            runs = [(t, j) for t, j in runs if j is not None]
+            if len(runs) < 2:
+                continue
+            src = ", ".join(f"{sub}/{t}{suffix}.json" for t, _ in runs)
+            put(f"{name}.seeds.{td}n", len(runs), src, "number of training seeds available")
+            for n, f in FPP.items():
+                e = [j["operating_points"][f]["efficiency"] for _, j in runs]
+                put(f"{name}.seeds.{td}mean{n}", pct(sum(e) / len(e)), src, f"mean over seeds of operating_points[{f}].efficiency")
+                put(f"{name}.seeds.{td}min{n}", pct(min(e)), src, "minimum over seeds")
+                put(f"{name}.seeds.{td}max{n}", pct(max(e)), src, "maximum over seeds")
+            a = [j["auc_vs_unlensed_pairs"] for _, j in runs]
+            put(f"{name}.seeds.{td}aucmin", f"{min(a):.4f}", src, "minimum AUC over seeds")
+            put(f"{name}.seeds.{td}aucmax", f"{max(a):.4f}", src, "maximum AUC over seeds")
+        for td, suffix in (("", ""), ("td", "_tdc")):       # detection reweighting
+            js = load(d / f"pi{suffix}_detrw.json")
+            if js is None:
+                continue
+            src = f"{sub}/pi{suffix}_detrw.json"
+            for n, f in FPP.items():
+                put(f"{name}.pirw.{td}eff{n}", pct(js["operating_points"][f]["efficiency"]), src, f"operating_points[{f}].efficiency (reweighted)")
+            if not td:
+                r = js["detection_reweight"]
+                put(f"{name}.pirw.ess", f"{r['effective_evaluation_lensed_pairs']:.0f}", src, "effective_evaluation_lensed_pairs")
+                put(f"{name}.pirw.essunl", f"{r['effective_evaluation_unlensed_events']:.0f}", src, "effective_evaluation_unlensed_events")
+
+
+# ------------------------------------------------------------------ manifest analyses
+def manifests(res: Path):
+    for name, (sub, mset) in SETS.items():
+        d = res / sub
+        boot, col = load(d / f"threshold_bootstrap_{mset}.json"), load(d / f"collected_{mset}.json")
+        if boot is None:
+            continue
+        src = f"{sub}/threshold_bootstrap_{mset}.json"
+        for model, o in boot["models"].items():
+            base, td = (model[:-4], "td") if model.endswith("_tdc") else (model, "")
+            if base not in TAGS:
+                continue
+            k = f"{name}.m.{TAGS[base]}.{td}"
+            for n, f in FPP.items():
+                if f not in o:
+                    continue
+                put(f"{k}eff{n}", pct(o[f]["efficiency"]), src, f"models.{model}[{f}].efficiency")
+                put(f"{k}ci{n}", ci(o[f]["efficiency_ci_with_threshold"]), src, f"models.{model}[{f}].efficiency_ci_with_threshold")
+            if col is not None and model in col["models"]:
+                put(f"{k}auc", f"{col['models'][model]['auc']:.4f}", f"{sub}/collected_{mset}.json", f"models.{model}.auc")
+            if model == "pi":
+                put(f"{name}.m.ncalpairs", thousands(o["calibration_background_pairs"]), src, "models.pi.calibration_background_pairs")
+        for pair, o in boot["pairs"].items():
+            a, b = pair.split("-")
+            ta, tda = (a[:-4], "td") if a.endswith("_tdc") else (a, "")
+            tb, tdb = (b[:-4], "td") if b.endswith("_tdc") else (b, "")
+            if ta not in TAGS or tb not in TAGS:
+                continue
+            k = f"{name}.d.{TAGS[ta]}{tda}-{TAGS[tb]}{tdb}."
+            for n, f in FPP.items():
+                if f not in o:
+                    continue
+                put(f"{k}{n}", signed(o[f]["difference"]), src, f"pairs.{pair}[{f}].difference")
+                put(f"{k}ci{n}", signed_ci(o[f]["ci_with_threshold"]), src, f"pairs.{pair}[{f}].ci_with_threshold")
+
+
+# ------------------------------------------------------------------ catalogs
+def population(res: Path):
+    p = load(res / "population_summary.json")
+    if p is None:
+        return
+    src = "population_summary.json"
+    for r, v in p["detection_probability_at_optimal_snr"].items():
+        put(f"pop.pdet{r}", f"{100 * v:.0f}", src, f"detection_probability_at_optimal_snr[{r}]")
+    for cfg in ("ET", "O4"):
+        c = p[cfg]
+        for role, short in (("development", "dev"), ("evaluation", "eval")):
+            L, U = c[role]["lensed"], c[role]["unlensed"]
+            k = f"pop.{cfg}.{short}."
+            s = f"{cfg}.{role}"
+            put(k + "nlensed", thousands(L["systems"]), src, s + ".lensed.systems")
+            put(k + "nunlensed", thousands(U["events"]), src, s + ".unlensed.events")
+            for q, i in (("10", 0), ("50", 1), ("90", 2)):
+                put(f"{k}snrfaint{q}", f"{L['snr_fainter_10_50_90'][i]:.1f}", src, s + ".lensed.snr_fainter_10_50_90")
+                put(f"{k}snrloud{q}", f"{L['snr_louder_10_50_90'][i]:.1f}", src, s + ".lensed.snr_louder_10_50_90")
+                put(f"{k}snrunl{q}", f"{U['snr_10_50_90'][i]:.1f}", src, s + ".unlensed.snr_10_50_90")
+                put(f"{k}delay{q}", sig3(L["delay_days_10_50_90"][i]), src, s + ".lensed.delay_days_10_50_90")
+            put(k + "span", f"{c[role]['catalog_span_days']:.0f}", src, s + ".catalog_span_days")
+            put(k + "img1louder", f"{100 * L['image1_is_louder_fraction']:.0f}", src, s + ".lensed.image1_is_louder_fraction")
+            put(k + "below8img1", pct(L["optimal_snr20_below_8_fraction_image1"]), src, s + ".lensed.optimal_snr20_below_8_fraction_image1")
+            put(k + "below8img2", pct(L["optimal_snr20_below_8_fraction_image2"]), src, s + ".lensed.optimal_snr20_below_8_fraction_image2")
+            put(k + "below8unl", pct(U["optimal_snr20_below_8_fraction"]), src, s + ".unlensed.optimal_snr20_below_8_fraction")
+            put(k + "fstartunl", pct(U["start_frequency_raised_fraction"]), src, s + ".unlensed.start_frequency_raised_fraction")
+            put(k + "fstartlensed", pct(L["start_frequency_raised_fraction"]), src, s + ".lensed.start_frequency_raised_fraction")
+            put(k + "fstartmax", f"{max(U['start_frequency_max_hz'], L['start_frequency_max_hz']):.1f}", src, s + ": largest start_frequency_max_hz")
+            for q, i in (("05", 0), ("50", 1), ("95", 2)):
+                put(f"{k}ratiounl{q}", f"{U['injected_over_detection_snr_5_50_95'][i]:.2f}", src, s + ".unlensed.injected_over_detection_snr_5_50_95")
+                put(f"{k}below20{q}", f"{100 * U['snr_squared_fraction_below_20hz_5_50_95'][i]:.0f}", src, s + ".unlensed.snr_squared_fraction_below_20hz_5_50_95")
+            put(k + "snr20unl50", f"{U['snr_from_20hz_10_50_90'][1]:.1f}", src, s + ".unlensed.snr_from_20hz_10_50_90[1]")
+            put(k + "spinmedian", f"{U['spin_magnitude_median']:.2f}", src, s + ".unlensed.spin_magnitude_median")
+            put(k + "tiltmedian", f"{U['tilt_median_deg']:.0f}", src, s + ".unlensed.tilt_median_deg")
+            put(k + "above500", pct(max(L["total_mass_detector_frame_above_500_fraction"], U["total_mass_detector_frame_above_500_fraction"])),
+                src, s + ": larger of the two total_mass_detector_frame_above_500_fraction")
+            n = L["n_images"]
+            tot = sum(n.values())
+            for m in ("2", "3", "4"):
+                put(f"{k}nimg{m}", f"{100 * n.get(m, 0) / tot:.0f}", src, s + f".lensed.n_images[{m}] / systems")
+            put(k + "delaybelow1d", f"{100 * L['delay_below_1_day_fraction']:.0f}", src, s + ".lensed.delay_below_1_day_fraction")
+            if "lens_5_95" in L:
+                fmt = {"z_lens": "{:.2f}", "sigma_v_km_s": "{:.0f}", "axis_ratio": "{:.2f}", "slope": "{:.2f}", "shear_1": "{:.2f}", "shear_2": "{:.2f}"}
+                for name, (lo, hi) in L["lens_5_95"].items():
+                    put(f"{k}lens.{name.replace('_', '')}lo", fmt[name].format(lo), src, s + f".lensed.lens_5_95.{name}[0]")
+                    put(f"{k}lens.{name.replace('_', '')}hi", fmt[name].format(hi), src, s + f".lensed.lens_5_95.{name}[1]")
+        cu = c["cuts"]
+        put(f"pop.{cfg}.cut128", sig(100 * cu["excluded_delay_below_128_s_fraction"], 2), src, f"{cfg}.cuts.excluded_delay_below_128_s_fraction")
+        put(f"pop.{cfg}.cut800", sig(100 * cu["excluded_total_mass_above_800_fraction_of_remaining"], 2), src,
+            f"{cfg}.cuts.excluded_total_mass_above_800_fraction_of_remaining")
+        put(f"pop.{cfg}.drawn", thousands(cu["lensed_systems_drawn"]), src, f"{cfg}.cuts.lensed_systems_drawn")
+    for name, short in (("ET_NFW", "NFW"), ("ET_NFW_snr_matched", "NFWm")):
+        if name not in p:
+            continue
+        L = p[name]["lensed"]
+        k = f"pop.{short}."
+        put(k + "n", thousands(L["systems"]), src, name + ".lensed.systems")
+        for q, i in (("10", 0), ("50", 1), ("90", 2)):
+            put(f"{k}snrfaint{q}", sig3(L['snr_fainter_10_50_90'][i]) if L['snr_fainter_10_50_90'][i] >= 100 else f"{L['snr_fainter_10_50_90'][i]:.1f}",
+                src, name + ".lensed.snr_fainter_10_50_90")
+            put(f"{k}snrloud{q}", sig3(L['snr_louder_10_50_90'][i]) if L['snr_louder_10_50_90'][i] >= 100 else f"{L['snr_louder_10_50_90'][i]:.1f}",
+                src, name + ".lensed.snr_louder_10_50_90")
+            put(f"{k}delay{q}", sig3(L["delay_days_10_50_90"][i]), src, name + ".lensed.delay_days_10_50_90")
+        put(k + "mu1", f"{L['abs_magnification_image1_10_50_90'][1]:.0f}", src, name + ".lensed.abs_magnification_image1_10_50_90[1]")
+        put(k + "mu2", f"{L['abs_magnification_image2_10_50_90'][1]:.0f}", src, name + ".lensed.abs_magnification_image2_10_50_90[1]")
+        n = L["n_images"]
+        for m in ("3", "5"):
+            put(f"{k}nimg{m}", f"{100 * n.get(m, 0) / sum(n.values()):.0f}", src, name + f".lensed.n_images[{m}] / systems")
+        put(k + "typeIII", pct(L["halo"]["pairs_with_a_type_III_image_fraction"]), src, name + ".lensed.halo.pairs_with_a_type_III_image_fraction")
+        if "amplitude_factor_10_50_90" in L:
+            for q, i in (("10", 0), ("50", 1), ("90", 2)):
+                put(f"{k}factor{q}", f"{L['amplitude_factor_10_50_90'][i]:.2f}", src, name + ".lensed.amplitude_factor_10_50_90")
+
+
+# ------------------------------------------------------------------ selection function, background, training, staged search
+def selection(res: Path):
+    for name, (sub, _) in SETS.items():
+        p = res / sub / "pi_selection.csv"
+        if not p.exists():
+            continue
+        rows = [r for r in csv.DictReader(p.open()) if r["target_fpp"] == "0.001"]
+        src = f"{sub}/pi_selection.csv"
+        for var, short in (("rho_min", "snr"), ("delay_days", "delay"), ("mtot_det", "mtot"), ("sidereal_offset", "sid")):
+            for stat, td in (("logit", ""), ("logit_td", "td")):
+                g = [r for r in rows if r["kind"] == "1d" and r["variable"] == var and r["statistic"] == stat]
+                for i, r in enumerate(g):
+                    k = f"{name}.sel.{short}{td}.{i + 1}."
+                    put(k + "eff", f"{100 * float(r['efficiency']):.0f}", src, f"{var}, {stat}, bin {i + 1} of {len(g)}: efficiency")
+                    if not td:
+                        for edge in ("x_lo", "x_hi"):
+                            v = float(r[edge])
+                            put(k + edge[2:], "" if v in (float("inf"), float("-inf")) else sig(v, 2), src, f"{var} bin {i + 1}: {edge}")
+        for var, short in (("n_images", "nimg"), ("image_types", "types")):
+            for stat, td in (("logit", ""), ("logit_td", "td")):
+                for r in rows:
+                    if r["kind"] == "category" and r["variable"] == var and r["statistic"] == stat:
+                        put(f"{name}.sel.{short}{td}.{r['label']}", f"{100 * float(r['efficiency']):.0f}", src, f"{var} = {r['label']}, {stat}: efficiency")
+        g = [r for r in rows if r["variable"] == "rho_min x mtot_det" and r["statistic"] == "logit"]
+        xs, ys = sorted({float(r["x_lo"]) for r in g}), sorted({float(r["y_lo"]) for r in g})
+        for r in g:
+            i, j = xs.index(float(r["x_lo"])) + 1, ys.index(float(r["y_lo"])) + 1
+            put(f"{name}.sel.snrmass.{i}.{j}", f"{100 * float(r['efficiency']):.0f}", src,
+                f"rho_min bin {i} of {len(xs)} x mtot_det bin {j} of {len(ys)}: efficiency")
+            if i == 1:
+                for edge in ("y_lo", "y_hi"):
+                    v = float(r[edge])
+                    put(f"{name}.sel.massedge.{j}.{edge[2:]}", "" if v in (float("inf"), float("-inf")) else f"{v:.0f}", src, f"mtot_det bin {j}: {edge}")
+            if j == 1:
+                for edge in ("x_lo", "x_hi"):
+                    v = float(r[edge])
+                    put(f"{name}.sel.snredge.{i}.{edge[2:]}", "" if v in (float("inf"), float("-inf")) else f"{v:.0f}", src, f"rho_min bin {i}: {edge}")
+
+
+def background(res: Path):
+    for name in ("ET", "O4"):
+        sub = SETS[name][0]
+        p = res / sub / "pi_background_anatomy.csv"
+        if not p.exists():
+            continue
+        rows = [r for r in csv.DictReader(p.open()) if r["table"] == "mass_similarity"]
+        src = f"{sub}/pi_background_anatomy.csv"
+        for i, r in enumerate(rows):
+            for n, f in (("2", "0.01"), ("3", "0.001")):
+                frac = int(r[f"above_{f}"]) / int(r["pairs"])
+                put(f"{name}.bg.{i + 1}.frac{n}", sig(100 * frac, 2) if frac > 0 else "0", src,
+                    f"mass_similarity bin {i + 1} ({r['x_lo']} to {r['x_hi']}): above_{f} / pairs, percent")
+        tot = sum(int(r["pairs"]) for r in rows)
+        for n, f in (("2", "0.01"), ("3", "0.001")):
+            above = sum(int(r[f"above_{f}"]) for r in rows)
+            cum = 0
+            for i, r in enumerate(rows):        # share of the passing pairs with |dlnMc| below the upper edge of bin i
+                cum += int(r[f"above_{f}"])
+                put(f"{name}.bg.{i + 1}.share{n}", f"{100 * cum / above:.0f}", src, f"mass_similarity bins 1..{i + 1}: cumulative share of the pairs above_{f}")
+            cumn = 0
+            if n == "2":
+                for i, r in enumerate(rows):
+                    cumn += int(r["pairs"])
+                    put(f"{name}.bg.{i + 1}.pairshare", sig(100 * cumn / tot, 2), src, f"mass_similarity bins 1..{i + 1}: cumulative share of all pairs")
+
+
+def training(res: Path):
+    for name in ("ET", "O4"):
+        sub = SETS[name][0]
+        d = res / sub / "training"
+        if not d.is_dir():
+            continue
+        for run in sorted(p.name[:-len("_history.csv")] for p in d.glob("*_history.csv")):
+            variant, seed = run.rsplit("_seed", 1)
+            tag = variant if seed == "42" else f"{variant}_s{seed}"
+            if tag not in TAGS:
+                continue
+            h = list(csv.DictReader((d / f"{run}_history.csv").open()))
+            best = max(h, key=lambda r: float(r["val_auc"]))
+            k, src = f"{name}.train.{TAGS[tag]}.", f"{sub}/training/{run}_history.csv"
+            put(k + "beststep", thousands(int(best["step"])), src, "step of the highest val_auc")
+            put(k + "bestauc", f"{float(best['val_auc']):.4f}", src, "highest val_auc")
+            put(k + "laststep", thousands(int(h[-1]["step"])), src, "last step")
+            half = [r for r in h if int(r["step"]) * 2 == int(h[-1]["step"])]
+            if half:
+                put(k + "halfauc", f"{float(half[0]['val_auc']):.4f}", src, "val_auc at half the steps")
+            put(k + "hours", f"{float(h[-1]['minutes']) / 60:.1f}", src, "minutes of the last step / 60")
+
+
+def staged(res: Path):
+    p = HERE / "cost_model" / "staged_search_fixed_efficiency.csv"
+    inp = json.loads((HERE / "cost_model" / "cost_model_inputs.json").read_text())["staged_search"]
+    src0 = "cost_model/cost_model_inputs.json"
+    put("cost.poeff", f"{100 * inp['po2_efficiency']:.0f}", src0, "staged_search.po2_efficiency")
+    put("cost.pofpp", sci(inp["po2_fpp"], 0), src0, "staged_search.po2_fpp")
+    put("cost.pe", f"{inp['pe_per_event_s'] / 3600:g}", src0, "staged_search.pe_per_event_s / 3600")
+    put("cost.jpe", f"{inp['joint_pe_per_pair_s'] / 3600:g}", src0, "staged_search.joint_pe_per_pair_s / 3600")
+    put("cost.cevent", f"{inp['pi_resnet_event_cpu_s']:.3f}", src0, "staged_search.pi_resnet_event_cpu_s")
+    put("cost.chead", sci(inp["pi_resnet_pair_cpu_s"]), src0, "staged_search.pi_resnet_pair_cpu_s")
+    if not p.exists():
+        return
+    rows = list(csv.DictReader(p.open()))
+    src = "cost_model/staged_search_fixed_efficiency.csv"
+    cats = {"O4-like year": "O4", "O5-like year": "O5", "ET year": "ET"}
+    fmt = lambda v: sig(float(v), 2) if float(v) < 100 else f"{float(f'{float(v):.2g}'):,.0f}".replace(",", "{,}")
+    cell = lambda r: (cats[r["catalog"]], {"0.1": "a", "1.0": "b", "10.0": "c"}[r["po2_cost_per_pair_s"]],
+                      {"0.9": "90", "0.95": "95", "0.99": "99"}[r["x_fraction_of_po2_pairs_required"]], r["kept_fraction_rule"][:3])
+    groups = {}
+    for r in rows:
+        groups.setdefault(cell(r), []).append(r)
+    put("cost.nseeds", len({r["pi_resnet_run"] for r in rows}), src, "number of PI-ResNet runs tabulated")
+    for (c, cb, x, rule), g in groups.items():       # range over the training seeds
+        k = f"cost.{c}.{cb}.{x}.{rule}."
+        for field, name in (("A_over_C_independent_fp", "ACind"), ("A_over_C_correlated_fp", "ACcor")):
+            vals = [float(r[field]) for r in g]
+            put(k + name + "seedmin", sig(min(vals), 2), src, f"minimum of {field} over the runs")
+            put(k + name + "seedmax", sig(max(vals), 2), src, f"maximum of {field} over the runs")
+        vals = [100 * float(r["pi_resnet_fpp_at_k"]) for r in g]
+        put(k + "pPseedmin", sig(min(vals), 2), src, "minimum of pi_resnet_fpp_at_k over the runs, percent")
+        put(k + "pPseedmax", sig(max(vals), 2), src, "maximum of pi_resnet_fpp_at_k over the runs, percent")
+    for r in rows:
+        if r["pi_resnet_run"] != "pi":
+            continue
+        c, cb, x, rule = cell(r)
+        k = f"cost.{c}.{cb}.{x}.{rule}."
+        put(k + "A", fmt(r["A_cpu_years"]), src, "A_cpu_years")
+        put(k + "B", fmt(r["B_cpu_years"]), src, "B_cpu_years")
+        put(k + "Cind", fmt(r["C_cpu_years_independent_fp"]), src, "C_cpu_years_independent_fp")
+        put(k + "Ccor", fmt(r["C_cpu_years_correlated_fp"]), src, "C_cpu_years_correlated_fp")
+        put(k + "ACind", sig(float(r["A_over_C_independent_fp"]), 2), src, "A_over_C_independent_fp")
+        put(k + "ACcor", sig(float(r["A_over_C_correlated_fp"]), 2), src, "A_over_C_correlated_fp")
+        put(k + "k", f"{100 * float(r['pi_resnet_kept_fraction_k']):.1f}", src, "pi_resnet_kept_fraction_k")
+        put(k + "pP", sig(100 * float(r["pi_resnet_fpp_at_k"]), 2), src, "pi_resnet_fpp_at_k, percent")
+        put(k + "pB", sci(float(r["B_pi_td_fpp"]), 0), src, "B_pi_td_fpp")
+        put(k + "effmin", f"{100 * float(r['overall_efficiency_C_min']):.1f}", src, "overall_efficiency_C_min")
+        put(k + "target", f"{100 * float(r['overall_efficiency_required']):.1f}", src, "overall_efficiency_required")
+        put(k + "fev", f"{100 * float(r['C_events_needing_pe_fraction']):.0f}", src, "C_events_needing_pe_fraction")
+        put(k + "pe", fmt(r["single_event_pe_cpu_years"]), src, "single_event_pe_cpu_years")
+
+
+# ------------------------------------------------------------------ tables
+def v(key, default="\\nodata"):
+    return VALUES[key]["value"] if key in VALUES else default
+
+
+def table_population():
+    lines = []
+    def row(label, n, a, b, c):
+        lines.append(f"{label} & {n} & {a} & {b} & {c} \\\\")
+    for cfg in ("ET", "O4"):
+        for role, short in (("development", "dev"), ("evaluation", "eval")):
+            k = f"pop.{cfg}.{short}."
+            if k + "nlensed" not in VALUES:
+                return None
+            t = lambda q: ", ".join(v(f"{k}{q}{p}") for p in ("10", "50", "90"))
+            row(f"{cfg} {role}, lensed pairs", v(k + "nlensed"), t("snrfaint"), t("snrloud"), t("delay"))
+            row(f"{cfg} {role}, unlensed events", v(k + "nunlensed"), t("snrunl"), "\\nodata", "\\nodata")
+        if cfg == "ET":
+            for short, label in (("NFW", "ET elliptical NFW, as generated"), ("NFWm", "ET elliptical NFW, S/N matched")):
+                k = f"pop.{short}."
+                if k + "n" in VALUES:
+                    t = lambda q: ", ".join(v(f"{k}{q}{p}") for p in ("10", "50", "90"))
+                    row(label, v(k + "n"), t("snrfaint"), t("snrloud"), t("delay"))
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
+NET_ROWS = [("PI-ResNet", "pi"), ("Stream A only", "piA"), ("Reduced input", "red"), ("Early fusion", "early"), ("CQT--DeiT", "cqt")]
+
+
+def table_results():
+    """AUC and efficiency at P_f = 1e-3 of the five networks (seed 42): ET, O4, elliptical NFW; without and with the time delay."""
+    def cell(name, short, td, what):
+        for prefix in (f"{name}.{short}.{td}", f"{name}.m.{short}.{td}"):   # all pairs for the PI-type networks, manifests otherwise
+            if prefix + what in VALUES:
+                return VALUES[prefix + what]["value"]
+        return "\\nodata"
+    lines = []
+    for td, head in (("", "Network alone"), ("td", "With the time delay")):
+        lines.append(f"\\multicolumn{{7}}{{c}}{{{head}}} \\\\")
+        lines.append("\\hline")
+        for label, short in NET_ROWS:
+            cells = []
+            for name in ("ET", "O4", "NFWm"):
+                if td and name == "NFWm":
+                    cells += ["\\nodata", "\\nodata"]
+                    continue
+                e, c = cell(name, short, td, "eff3"), cell(name, short, td, "ci3")
+                cells += [cell(name, short, td, "auc"), f"{e} {c}" if e != "\\nodata" else e]
+            lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
+        if not td:
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
+def table_seeds():
+    lines = []
+    for name in ("ET", "O4"):
+        lines.append(f"\\multicolumn{{9}}{{c}}{{{name}}} \\\\")
+        lines.append("\\hline")
+        for seed, short in (("42", "pi"), ("43", "pi43"), ("44", "pi44"), ("45", "pi45")):
+            cells = [v(f"{name}.{short}.{td}eff{n}") for td in ("", "td") for n in "2345"]
+            lines.append(f"{seed} & " + " & ".join(cells) + " \\\\")
+        lines.append("Mean & " + " & ".join(v(f"{name}.seeds.{td}mean{n}") for td in ("", "td") for n in "2345") + " \\\\")
+        lines.append("Interval, seed 42 & " + " & ".join(v(f"{name}.pi.{td}ci{n}") for td in ("", "td") for n in "2345") + " \\\\")
+        if name == "ET":
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
+def table_checks():
+    rows = [("PI-ResNet (seed 42)", "pi", None), ("Common sign for the two images", "pisp", "pisp-pi"),
+            ("Unlensed pairs among the training negatives", "piun", "piun-pi"), ("80,000 training steps", "pix2", "pix2-pi"),
+            ("Windows displaced by up to $\\pm0.125\\,$s", "pijit", None), ("Selection on the injected waveform", "pirw", None)]
+    lines = []
+    for label, short, pair in rows:
+        cells = [v(f"ET.{short}.eff{n}") for n in "234"] + [v(f"ET.{short}.tdeff3")]
+        d = f"{v(f'ET.d.{pair}.3')} {v(f'ET.d.{pair}.ci3', '')}" if pair and f"ET.d.{pair}.3" in VALUES else "\\nodata"
+        lines.append(f"{label} & " + " & ".join(cells) + f" & {d} \\\\")
+    return "\n".join(lines) + "\n"
+
+
+def table_staged():
+    """CPU-years of the three searches (seed 42; guaranteed kept fraction; C from independent to fully correlated false positives)."""
+    lines = []
+    for c, label in (("O4", "$200$"), ("O5", "$10^{4}$"), ("ET", "$10^{5}$")):
+        for cb, cost in (("a", "0.1"), ("b", "1"), ("c", "10")):
+            k90, k99 = f"cost.{c}.{cb}.90.gua.", f"cost.{c}.{cb}.99.gua."
+            if k90 + "A" not in VALUES:
+                return None
+            rng = lambda lo, hi: lo if lo == hi else f"{lo}--{hi}"
+            lines.append(f"{label if cb == 'a' else ''} & {cost} & {v(k90 + 'A')} & {v(k90 + 'B')} & "
+                         f"{rng(v(k90 + 'Cind'), v(k90 + 'Ccor'))} & {rng(v(k90 + 'ACcor'), v(k90 + 'ACind'))} & "
+                         f"{rng(v(k99 + 'Cind'), v(k99 + 'Ccor'))} & {rng(v(k99 + 'ACcor'), v(k99 + 'ACind'))} \\\\")
+        if c != "ET":
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--results", required=True, type=Path)
+    ap.add_argument("--out", required=True, type=Path)
+    a = ap.parse_args()
+    a.out.mkdir(parents=True, exist_ok=True)
+    for f in (allpairs, manifests, population, selection, background, training, staged):
+        f(a.results)
+    (a.out / "numbers.tex").write_text("".join(f"\\setval{{{k}}}{{{x['value']}}}\n" for k, x in sorted(VALUES.items())))
+    (a.out / "numbers.json").write_text(json.dumps(dict(sorted(VALUES.items())), indent=1))
+    for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds), ("checks", table_checks),
+                    ("staged", table_staged)):
+        body = f()
+        if body is not None:
+            (a.out / f"table_{name}.tex").write_text(body)
+    print(f"{len(VALUES)} values written to {a.out}")
+
+
+if __name__ == "__main__":
+    main()
