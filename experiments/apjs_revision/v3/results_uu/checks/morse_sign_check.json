@@ -1,0 +1,8 @@
+{
+ "bilby": "2.8.2",
+ "inverse_transform_gives_forward_chirp": true,
+ "frequency_start_hz": 19.974744683759376,
+ "frequency_end_hz": 42.84497990471999,
+ "overlap_of_exp_plus_i_pi_over_2_with_A_cos_Phi_plus_pi_over_2": 1.0,
+ "overlap_of_exp_minus_i_pi_over_2_with_A_cos_Phi_plus_pi_over_2": -1.0
+}

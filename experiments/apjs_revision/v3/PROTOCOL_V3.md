@@ -441,3 +441,67 @@ most 0.20, the size of the bf16 rounding reported in Addendum 4.
 networks, so that it can be run for the networks that are finished while others are still training.
 The benchmark files behind the timings of the cost model (`bench_v3.py`, 2026-11-08) are added to
 `results_uu/bench/`.
+
+## Addendum 16, 2026-11-27 (correction of the sign of the type-II images; written after the results named below had been seen)
+
+What has been seen: as in Addendum 13, and the all-pairs results of the retrained ET network `pi`
+(seed 42) and of the O4 networks `pi`, `pi_s43`, `pi3A`, `v2info` on the uncorrected catalogs.
+
+**The error.** In geometrical optics image j is the unlensed signal multiplied by
+|mu_j|^(1/2) exp[2 pi i f t_j - i pi n_j sgn(f)], with n_j = 0, 1/2, 1 for images of type I, II, III.
+That expression (Dai & Venumadhav 2017; Ezquiaga et al. 2021) holds for the Fourier convention
+h(f) = int h(t) exp(+2 pi i f t) dt. The waveforms of bilby and LALSuite use the other convention,
+h(f) = int h(t) exp(-2 pi i f t) dt, in which both exponents change sign (as written by Ezquiaga, Hu &
+Lo 2023, who follow the LALSuite conventions). `lensed_fd_model` (`../generate_strain_rev.py`) applied
+exp[-i pi n_j sgn(f)] to bilby waveforms. For n_j = 1/2 the two factors differ by a sign, so every
+type-II image was generated with the opposite overall sign; images of type I and III are the same
+with either factor. `checks/morse_sign_check.py`, run with the generator's bilby, confirms both
+statements (`results_uu/checks/morse_sign_check.json`): bilby's frequency-domain waveform transformed
+back with numpy's inverse transform is a chirp of increasing frequency, and the factor exp(+i pi/2)
+gives A cos(Phi + pi/2), the type-II image of A cos(Phi), with overlap +1.0, while exp(-i pi/2) gives
+overlap -1.0. Every catalog generated so far carries the error, including those of the published
+release v3.0.0.
+
+**What it affects.**
+- A single event with the opposite sign is a valid signal (the same source with its polarization
+  angle rotated by pi/2). Unlensed events, pairs of unrelated events, all backgrounds and all
+  thresholds are unaffected.
+- The relative sign of the two images was wrong in every lensed pair with exactly one type-II image:
+  4 663 of the 5 000 ET evaluation pairs, 3 664 of the 4 000 O4 evaluation pairs, 23 097 of 24 878 (ET)
+  and 12 507 of 13 536 (O4) development pairs, and 4 029 of the 4 990 elliptical-NFW pairs.
+- Training with an independent random sign for each event (every run except `--sign-mode pair`)
+  draws from a distribution of pairs that is the same with either sign of the type-II images. The
+  networks trained before the correction are therefore kept. Their checkpoint was selected on
+  validation pairs with the uncorrected sign (validation applies no random sign).
+- The efficiencies depend on the scores of the lensed pairs of the evaluation catalogs and are
+  recomputed on corrected data for every network.
+- `pi_sp` (one sign per lensed pair), the only run that can use the relative sign, had not been
+  trained; it is trained on the corrected catalog.
+
+**The correction.**
+- `lensed_fd_model` now applies exp[+i pi n_j sgn(f)].
+- The stored arrays were corrected in place with `fix_type2_sign.py` on 2026-11-27 (11:20 UTC):
+  rows of type-II images, signal -> -signal, and noisy data -> data - 2 signal, which keeps the stored
+  noise realization. Corrected: `data_v3_ET3/SIS_data_0222`, `data_v3_ET2/SIS_data_0228`,
+  `data_v3_ET2/NFW_data_0228`, `data_v3_ET2m/NFW_data_0228`, `data_v3_O4/SIS_data_0222`,
+  `data_v3_O4/SIS_data_0228`. Each directory holds a record `type2_sign_correction.json` with the
+  numbers of rows and the checksums before and after; before changing anything the script checked
+  that the rows of the arrays follow `pair_meta.csv` (correlation of the stored signal energy with
+  the recorded S/N above 0.97, against 0.0 with the rows shifted by one).
+- Not corrected: `data_v3_ET` (the first ET catalogs, with image 1 at the source time) and the
+  point-mass sets, which are used only by results that are kept for the record and not reported.
+- Every score computed before the correction was moved to `work_v3_*/before_sign_fix` on the server
+  and is not used; all networks are scored again from the corrected catalogs. The result files of the
+  first ET networks (`results_uu/ET`, `results_uu/ET_NFW`) remain those of the uncorrected catalogs.
+- To be reported with the results: the efficiencies of the networks listed above before and after
+  the correction, at the unchanged thresholds.
+
+**The 100 000-pair manifests** of Addenda 6 and 10 are no longer scored by `finish_v3.sh`; no quoted
+number comes from them (Addenda 12 and 15).
+
+**A second training of early fusion** (seed 43) at ET (on `data_v3_ET3`) and at O4, with the unchanged
+recipe: tag `early_s43`, compared with `pi`, `pi_s43` and `early` on the enlarged-calibration manifests
+and reported next to seed 42. The comparison between PI-ResNet and early fusion carries the main
+conclusion about the pairwise layer and so far rests on one training of early fusion, while PI-ResNet
+trainings with different seeds differ by more than the statistical intervals. Neither run has been
+trained.

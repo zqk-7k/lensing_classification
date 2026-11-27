@@ -159,7 +159,11 @@ def lensed_fd_model(frequency_array, mass_1, mass_2, a_1, a_2, tilt_1, tilt_2, p
         phi_12=phi_12, phi_jl=phi_jl, luminosity_distance=luminosity_distance, theta_jn=theta_jn, phase=phase, **kwargs)
     if h is None:
         return None
-    F = np.sqrt(abs(magnification)) * np.exp(-1j * np.pi * morse_index * np.sign(frequency_array))
+    # Morse factor in the Fourier convention of bilby/LALSuite, h(f) = int h(t) exp(-2 pi i f t) dt, in which a
+    # delay t_j is exp(-2 pi i f t_j): exp(+i pi n sgn f). Dai & Venumadhav (2017) and Ezquiaga et al. (2021) write
+    # exp(2 pi i f t_j - i pi n sgn f) with the opposite convention. Until 2026-11-27 this line carried the sign of
+    # that other convention, which reverses type-II images (v3/PROTOCOL_V3.md, Addendum 16; v3/checks/morse_sign_check.py).
+    F = np.sqrt(abs(magnification)) * np.exp(+1j * np.pi * morse_index * np.sign(frequency_array))
     return {"plus": h["plus"] * F, "cross": h["cross"] * F}
 
 

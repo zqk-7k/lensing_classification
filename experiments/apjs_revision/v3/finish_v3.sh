@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PROTOCOL_V3.md, Addenda 10 to 12 and 15: what follows the training runs.
+# PROTOCOL_V3.md, Addenda 10 to 12, 15 and 16: what follows the training runs.
 #   finish_v3.sh ET3|O4 [GPU]
 #   FINISH_ONLY="pi early ..." finish_v3.sh ET3   restricts the script to these runs (for use while other
 #                                                  runs are still being trained or scored)
@@ -10,9 +10,9 @@
 #    every model scored on them in fp32 (PI-type models: the all-pairs scores of these pairs; early fusion
 #    and CQT-DeiT: infer_v3.py --precision fp32), the time-delay statistic, the frozen analysis and its
 #    collection, and the bootstrap that also resamples the calibration background;
-# 3. the same frozen comparisons on the 100 000-pair manifests of Addendum 6 (bf16 as registered, for the record);
-# 4. ET3 only: the elliptical-NFW sets (unscaled: data_v3_ET2; at the S/N of the galaxy pairs: data_v3_ET2m);
-# 5. the window-offset check of Addendum 11 for pi.
+# 3. ET3 only: the elliptical-NFW sets (unscaled: data_v3_ET2; at the S/N of the galaxy pairs: data_v3_ET2m);
+# 4. the window-offset check of Addendum 11 for pi.
+# The 100 000-pair manifests of Addendum 6 are no longer scored (Addendum 16).
 # Every step is skipped when its output exists, so the script can be run again after more runs finish.
 set -uo pipefail
 CFG=$1; GPU=${2:-0}
@@ -24,9 +24,9 @@ REV=/root/autodl-tmp/apjs_rev; L=$REV/logs
 export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
 case $CFG in
   ET3) D=$REV/data_v3_ET2; W=$REV/work_v3_ET3; WM=$REV/work_v3_ET2
-       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early cqt:42:cqt cqt:43:cqt_s43 pi_sp:42:pi_sp pi_un:42:pi_un pi_x2:42:pi_x2" ;;
+       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early early:43:early_s43 cqt:42:cqt cqt:43:cqt_s43 pi_sp:42:pi_sp pi_un:42:pi_un pi_x2:42:pi_x2" ;;
   O4)  D=$REV/data_v3_O4; W=$REV/work_v3_O4; WM=$W
-       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early cqt:42:cqt" ;;
+       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early early:43:early_s43 cqt:42:cqt" ;;
   *) echo "unknown configuration $CFG"; exit 2 ;;
 esac
 NFW_MODELS="pi:42:pi pi:43:pi_s43 v2info:42:v2info early:42:early cqt:42:cqt"
@@ -39,9 +39,9 @@ ready() {  # ready TAG: true unless FINISH_ONLY is set and does not name the run
 }
 RUNS=$W/runs; M0=$WM/manifests; M=$WM/manifests_uu; M2=$WM/manifests_uu_cal; A=$W/allpairs
 T=v3_fin_$CFG
-PAIRS="pi:v2info pi:cqt pi:early pi:pi3A pi:cqt_s43 pi_s43:cqt_s43 pi_sp:pi pi_un:pi pi_x2:pi"
+PAIRS="pi:v2info pi:cqt pi:early pi:pi3A pi:cqt_s43 pi_s43:cqt_s43 pi:early_s43 pi_s43:early_s43 early:early_s43 pi_sp:pi pi_un:pi pi_x2:pi"
 for s in 43 44 45; do PAIRS="$PAIRS pi_s$s:cqt pi_s$s:early pi_s$s:v2info pi_s$s:pi3A"; done
-TD_PAIRS="pi_tdc:pi pi_tdc:cqt_tdc pi_tdc:v2info_tdc pi_tdc:early_tdc pi_tdc:pi3A_tdc pi_s43_tdc:cqt_tdc pi_s43_tdc:pi_s43 pi_s44_tdc:pi_s44 pi_s45_tdc:pi_s45"
+TD_PAIRS="pi_tdc:pi pi_tdc:cqt_tdc pi_tdc:v2info_tdc pi_tdc:early_tdc pi_tdc:early_s43_tdc pi_tdc:pi3A_tdc pi_s43_tdc:cqt_tdc pi_s43_tdc:pi_s43 pi_s44_tdc:pi_s44 pi_s45_tdc:pi_s45"
 cd $REPO
 mkdir -p $A
 
@@ -117,11 +117,11 @@ for t in pi pi_tdc; do
 done
 echo "[$(date +%m-%d\ %H:%M)] all pairs"
 
-# 2. enlarged calibration background, 3. the 100 000-pair manifests
+# 2. enlarged calibration background
 [ -f $M2/unlensed_blocks.npz ] || $PY $V3/build_uu_manifests.py --data-root $D --registered-manifests $M0 --output-dir $M2 --calibration-all \
     > $L/${T}_manifests_uu_cal.log 2>&1 || { echo "manifests with the enlarged calibration background failed"; exit 1; }
-for set in uu_cal uu; do
-  MM=$M2; [ $set = uu ] && MM=$M
+for set in uu_cal; do
+  MM=$M2
   P=$W/predictions_$set; mkdir -p $P
   for vt in $MODELS; do
     IFS=: read v s t <<< "$vt"
@@ -144,7 +144,7 @@ for set in uu_cal uu; do
   echo "[$(date +%m-%d\ %H:%M)] manifests $set"
 done
 
-# 4. elliptical-NFW sets
+# 3. elliptical-NFW sets
 if [ $CFG = ET3 ]; then
   for set in nfw nfwm; do
     DN=$D; MN0=$WM/manifests_nfw; MN=$WM/manifests_nfw_uu
@@ -180,7 +180,7 @@ if [ $CFG = ET3 ]; then
   done
 fi
 
-# 5. window offsets (Addendum 11)
+# 4. window offsets (Addendum 11)
 if [ -f $RUNS/pi_seed42/summary.json ] && [ ! -f $A/pi_jit.json ]; then
   $PY $V3/score_all_pairs.py --root $D --run-dir $RUNS/pi_seed42 --manifest-dir $M0 --output-dir $A --tag pi_jit --device cuda:$GPU \
       --offset-jitter-seed 20261127 > $L/${T}_allpairs_pi_jit.log 2>&1 || echo "offset scoring failed"
