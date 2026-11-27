@@ -1,0 +1,20 @@
+{
+ "device": "cpu",
+ "threads": 1,
+ "batch": 16,
+ "gpu_name": null,
+ "pi_s_per_event_encoding": 0.27306137402107805,
+ "pi_s_per_pair_head": 2.5207815118240735e-05,
+ "pi_s_per_pair_full": 0.5457655960205253,
+ "pi_parameters": 41283457,
+ "early_s_per_pair_full": 0.27455217766631296,
+ "early_parameters": 40505665,
+ "cqt_s_per_pair_full": 0.03699281956263197,
+ "cqt_parameters": 5763140,
+ "pi_catalogue_s_N200": 55.1139103250686,
+ "pi_catalogue_s_per_pair_N200": 0.0027695432324155076,
+ "pi_catalogue_s_N1000": 285.6526776726393,
+ "pi_catalogue_s_per_pair_N1000": 0.0005718772325778564,
+ "pi_catalogue_s_N100000": 153343.95260255557,
+ "pi_catalogue_s_per_pair_N100000": 3.066909721148323e-05
+}

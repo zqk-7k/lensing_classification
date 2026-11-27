@@ -403,3 +403,40 @@ description was written from memory and is wrong. The draws themselves are as th
 the settings recorded by `ler` for these draws (`ler_params.json`) are the defaults of `ler` 1.0.2 for binary black holes: primary mass from the "broken power law + two peaks" model of the GWTC-4.0 population analysis (slopes 1.73 and 4.51 around a break at 35.6 Msun, peaks at 9.76 and 32.8 Msun, minimum 5.06 and maximum 300 Msun), mass ratio from a smoothed power law (index 1.17), and the merger-rate density fit of Ng et al. (2021), (1+z)^2.57 / [1 + ((1+z)/3.36)^5.83], to z = 10, with no separate delay-time distribution. The velocity-dispersion function is `ler`'s `velocity_dispersion_ewoud` (100 to 400 km/s), and lens parameters are drawn in proportion to the lensing cross-section. No source or lens prior was passed by the generation scripts.
 The catalogs, the networks and every result are unaffected; only the description changes.
 
+
+## Addendum 15, 2026-11-27 (before any score on the enlarged-calibration manifests was analysed)
+
+What has been seen: as in Addendum 13. On the enlarged-calibration manifests of Addendum 12, bf16
+scores had been computed in a trial run of `finish_v3.sh` for four O4 networks (`pi`, `pi_s43`, `pi3A`,
+`v2info`); the frozen analysis has not been run on them and no efficiency from them has been read.
+They are set aside on the server (`predictions_uu_cal_bf16`) and are not used.
+
+**One precision for all reported scores.** `infer_v3.py` scores under bf16 autocast unless told
+otherwise (the registered setting), which rounds the logits to a few thousand distinct values and
+creates ties at the thresholds (Addendum 4); the all-pairs scores are fp32. Addendum 12 makes the
+enlarged-calibration manifests the source of the quoted efficiencies of early fusion and CQT-DeiT and
+of all paired differences, so with the registered setting the paper would quote fp32 numbers for the
+PI-type networks next to bf16 numbers for the comparisons. From here on the scores on the
+enlarged-calibration manifests (galaxy and elliptical-NFW sets) are fp32 as well:
+
+- PI-type networks (`pi`, `pi3A`, `v2info` and the `pi` variants): the manifest pairs are a subset of
+  the pairs that `score_all_pairs.py` has scored in fp32, and their logits are taken from those files
+  (`predictions_from_allpairs.py`) instead of being computed a second time.
+- Early fusion and CQT-DeiT: `infer_v3.py --precision fp32`.
+- `finish_v3.sh` does not analyse a directory of enlarged-calibration predictions that contains a
+  file that is not fp32.
+- The 100 000-pair manifests of Addenda 6 and 10 stay bf16, as registered, and are kept for the
+  record; no quoted number comes from them.
+
+Check of the look-up, made before it was used: for the O4 networks `pi` and `v2info`, the looked-up
+logits were compared with those `infer_v3.py --precision fp32` had computed pair by pair on the
+registered manifests (204 000 pairs each: lensed pairs, pairs of images of different sources, pairs of
+an image and an unlensed event). The largest absolute difference is 7e-4 and the median 3e-5 (`pi`),
+the size expected from different batching. For pairs of unlensed events, the looked-up logits of
+`pi` and `pi3A` differ from the bf16 logits of the same 386 800 pairs by a median of 0.012 and at
+most 0.20, the size of the bf16 rounding reported in Addendum 4.
+
+`finish_v3.sh` also accepts `FINISH_ONLY="<tags>"`, which restricts a run of the script to the named
+networks, so that it can be run for the networks that are finished while others are still training.
+The benchmark files behind the timings of the cost model (`bench_v3.py`, 2026-11-08) are added to
+`results_uu/bench/`.

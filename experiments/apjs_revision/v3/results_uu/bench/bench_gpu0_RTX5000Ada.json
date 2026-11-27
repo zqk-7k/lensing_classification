@@ -1,0 +1,20 @@
+{
+ "device": "cuda:0",
+ "threads": 1,
+ "batch": 512,
+ "gpu_name": "NVIDIA RTX 5000 Ada Generation",
+ "pi_s_per_event_encoding": 0.0003657989853536492,
+ "pi_s_per_pair_head": 2.7942633096245117e-08,
+ "pi_s_per_pair_full": 0.0007334816666002553,
+ "pi_parameters": 41283457,
+ "early_s_per_pair_full": 0.00037130181347606596,
+ "early_parameters": 40505665,
+ "cqt_s_per_pair_full": 0.00023074306552928192,
+ "cqt_parameters": 5763140,
+ "pi_catalogue_s_N200": 0.07371585546934512,
+ "pi_catalogue_s_per_pair_N200": 3.704314345193222e-06,
+ "pi_catalogue_s_N1000": 0.3797563305852236,
+ "pi_catalogue_s_per_pair_N1000": 7.602729341045518e-07,
+ "pi_catalogue_s_N100000": 176.2916668849357,
+ "pi_catalogue_s_per_pair_N100000": 3.525868596384678e-08
+}

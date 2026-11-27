@@ -387,6 +387,28 @@ def staged(res: Path):
     put("cost.jpe", f"{inp['joint_pe_per_pair_s'] / 3600:g}", src0, "staged_search.joint_pe_per_pair_s / 3600")
     put("cost.cevent", f"{inp['pi_resnet_event_cpu_s']:.3f}", src0, "staged_search.pi_resnet_event_cpu_s")
     put("cost.chead", sci(inp["pi_resnet_pair_cpu_s"]), src0, "staged_search.pi_resnet_pair_cpu_s")
+    # the measurements behind these two inputs, and the other timings quoted in the text
+    cpu = json.loads((res / "bench" / "bench_cpu_1thread.json").read_text())
+    gpu = json.loads((res / "bench" / "bench_gpu0_RTX5000Ada.json").read_text())
+    sc, sg = "bench/bench_cpu_1thread.json", "bench/bench_gpu0_RTX5000Ada.json"
+    assert cpu["threads"] == 1 and abs(cpu["pi_s_per_event_encoding"] / inp["pi_resnet_event_cpu_s"] - 1) < 1e-3 \
+        and abs(cpu["pi_s_per_pair_head"] / inp["pi_resnet_pair_cpu_s"] - 1) < 1e-3, "cost-model inputs differ from the benchmark"
+    n, pairs, year = 1e5, 1e5 * (1e5 - 1) / 2, 365.25 * 86400
+    cat = lambda b: n * b["pi_s_per_event_encoding"] + pairs * b["pi_s_per_pair_head"]
+    assert abs(cat(cpu) / cpu["pi_catalogue_s_N100000"] - 1) < 1e-9
+    put("cost.gpu.cevent", sci(gpu["pi_s_per_event_encoding"]), sg, "pi_s_per_event_encoding")
+    put("cost.gpu.chead", sci(gpu["pi_s_per_pair_head"]), sg, "pi_s_per_pair_head")
+    put("cost.cat.cpudays", f"{cat(cpu) / 86400:.1f}", sc, "(1e5 pi_s_per_event_encoding + 1e5 (1e5 - 1) / 2 pi_s_per_pair_head) / 86400")
+    put("cost.cat.gpuminutes", f"{cat(gpu) / 60:.0f}", sg, "the same sum / 60")
+    put("cost.newevent", f"{cpu['pi_s_per_event_encoding'] + n * cpu['pi_s_per_pair_head']:.1f}", sc,
+        "pi_s_per_event_encoding + 1e5 pi_s_per_pair_head, seconds")
+    for tag in ("early", "cqt"):
+        put(f"cost.{tag}.cpair", sig(cpu[f"{tag}_s_per_pair_full"], 2), sc, f"{tag}_s_per_pair_full, seconds for one order of a pair")
+        put(f"cost.{tag}.cpuyears", f"{pairs * cpu[f'{tag}_s_per_pair_full'] / year:.0f}", sc,
+            f"1e5 (1e5 - 1) / 2 {tag}_s_per_pair_full / (365.25 days), one order")
+    for tag, key in (("pi", "pi"), ("early", "early"), ("cqt", "cqt")):
+        assert cpu[f"{tag}_parameters"] == gpu[f"{tag}_parameters"]
+        put(f"net.{key}.params", f"{cpu[f'{tag}_parameters'] / 1e6:.1f}", sc, f"{tag}_parameters / 1e6")
     if not p.exists():
         return
     rows = list(csv.DictReader(p.open()))

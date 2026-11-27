@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# PROTOCOL_V3.md, Addenda 10 to 12: what follows the training runs.
+# PROTOCOL_V3.md, Addenda 10 to 12 and 15: what follows the training runs.
 #   finish_v3.sh ET3|O4 [GPU]
+#   FINISH_ONLY="pi early ..." finish_v3.sh ET3   restricts the script to these runs (for use while other
+#                                                  runs are still being trained or scored)
 # ET3: the ET networks retrained on data_v3_ET3 (work_v3_ET3), evaluated on data_v3_ET2. O4: work_v3_O4.
 # 1. all-pairs analysis of every PI-type run (with and without the time delay), with the intervals that
 #    include the threshold uncertainty; detection reweighting of pi;
 # 2. manifests whose calibration background is every within-block pair of calibration unlensed events;
-#    every model scored on them (bf16), the time-delay statistic, the frozen analysis and its collection,
-#    and the bootstrap that also resamples the calibration background;
-# 3. the same frozen comparisons on the 100 000-pair manifests of Addendum 6 (for the record);
+#    every model scored on them in fp32 (PI-type models: the all-pairs scores of these pairs; early fusion
+#    and CQT-DeiT: infer_v3.py --precision fp32), the time-delay statistic, the frozen analysis and its
+#    collection, and the bootstrap that also resamples the calibration background;
+# 3. the same frozen comparisons on the 100 000-pair manifests of Addendum 6 (bf16 as registered, for the record);
 # 4. ET3 only: the elliptical-NFW sets (unscaled: data_v3_ET2; at the S/N of the galaxy pairs: data_v3_ET2m);
 # 5. the window-offset check of Addendum 11 for pi.
 # Every step is skipped when its output exists, so the script can be run again after more runs finish.
@@ -26,6 +29,9 @@ case $CFG in
        MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early cqt:42:cqt" ;;
   *) echo "unknown configuration $CFG"; exit 2 ;;
 esac
+NFW_MODELS="pi:42:pi pi:43:pi_s43 v2info:42:v2info early:42:early cqt:42:cqt"
+only() { local out="" vt; for vt in $*; do case " $FINISH_ONLY " in *" ${vt##*:} "*) out="$out $vt" ;; esac; done; echo $out; }
+if [ -n "${FINISH_ONLY:-}" ]; then MODELS=$(only $MODELS); NFW_MODELS=$(only $NFW_MODELS); fi
 RUNS=$W/runs; M0=$WM/manifests; M=$WM/manifests_uu; M2=$WM/manifests_uu_cal; A=$W/allpairs
 T=v3_fin_$CFG
 PAIRS="pi:v2info pi:cqt pi:early pi:pi3A pi:cqt_s43 pi_s43:cqt_s43 pi_sp:pi pi_un:pi pi_x2:pi"
@@ -35,6 +41,26 @@ cd $REPO
 mkdir -p $A
 
 is_pi() { case $1 in pi|pi3A|v2info|pi_sp|pi_un|pi_x2) return 0 ;; *) return 1 ;; esac; }
+
+fp32_only() {  # fp32_only PRED_DIR FAMILY: every prediction file of the directory must be an fp32 one
+  local f
+  for f in $1/*_predictions_0228_$2.metadata.json; do
+    case $f in *_tdc_predictions_*) continue ;; esac
+    [ -f $f ] || continue
+    grep -q '"precision": "fp32"' $f || { echo "$f is not fp32"; return 1; }
+  done
+}
+
+predict() {  # predict VARIANT TAG RUN DATA_ROOT FAMILY ALLPAIRS_NPZ MANIFEST_DIR PRED_DIR LOG: fp32 scores of a manifest
+  local v=$1 t=$2 run=$3 d=$4 fam=$5 npz=$6 md=$7 pd=$8 log=$9
+  if is_pi $v; then
+    [ -f $npz ] || { echo "no all-pairs scores of $t for $(basename $pd)"; return 1; }
+    $PY $V3/predictions_from_allpairs.py --scores $npz --manifest-dir $md --family $fam --output-dir $pd --tag $t > $log 2>&1
+  else
+    $PY $V3/infer_v3.py --root $d --family $fam --run-dir $run --manifest-dir $md --output-dir $pd --device cuda:$GPU --tag $t \
+        --precision fp32 > $log 2>&1
+  fi
+}
 
 compare() {  # compare PRED_DIR MANIFEST_DIR OUT_DIR FAMILY "A:B ..."
   local pd=$1 md=$2 od=$3 fam=$4 n=0; shift 4
@@ -93,11 +119,18 @@ for set in uu_cal uu; do
   for vt in $MODELS; do
     IFS=: read v s t <<< "$vt"
     run=$RUNS/${v}_seed$s; [ -f $run/summary.json ] || continue
-    [ -f $P/${t}_predictions_0228_sis.csv.gz ] || $PY $V3/infer_v3.py --root $D --run-dir $run --manifest-dir $MM --output-dir $P \
-        --device cuda:$GPU --tag $t > $L/${T}_infer_${set}_$t.log 2>&1 || { echo "manifest scoring of $t ($set) failed"; continue; }
+    if [ ! -f $P/${t}_predictions_0228_sis.csv.gz ]; then
+      if [ $set = uu_cal ]; then
+        predict $v $t $run $D SIS $A/${t}_allpairs_0228_sis.npz $MM $P $L/${T}_infer_${set}_$t.log
+      else
+        $PY $V3/infer_v3.py --root $D --run-dir $run --manifest-dir $MM --output-dir $P --device cuda:$GPU --tag $t \
+            > $L/${T}_infer_${set}_$t.log 2>&1
+      fi || { echo "manifest scoring of $t ($set) failed"; continue; }
+    fi
     [ -f $P/${t}_tdc_predictions_0228_sis.csv.gz ] || $PY $V3/combine_td.py --root $D --manifest-dir $MM --pred-dir $P --variant $t \
         --span-from 0228 --suffix tdc >> $L/${T}_td_$set.log 2>&1 || echo "time delay of $t ($set) failed"
   done
+  if [ $set = uu_cal ]; then fp32_only $P sis || { echo "analysis of $set skipped"; continue; }; fi
   compare $P $MM $W/compare_$set sis $PAIRS $TD_PAIRS
   $PY $V3/collect_v3.py --work $W --compare-dir compare_$set --out $W/collected_$set.json > $L/${T}_collected_$set.md 2>&1
   boot $P sis $W/threshold_bootstrap_$set.json $PAIRS $TD_PAIRS
@@ -106,7 +139,6 @@ done
 
 # 4. elliptical-NFW sets
 if [ $CFG = ET3 ]; then
-  NFW_MODELS="pi:42:pi pi:43:pi_s43 v2info:42:v2info early:42:early cqt:42:cqt"
   for set in nfw nfwm; do
     DN=$D; MN0=$WM/manifests_nfw; MN=$WM/manifests_nfw_uu
     if [ $set = nfwm ]; then
@@ -130,9 +162,10 @@ if [ $CFG = ET3 ]; then
         $PY $V3/analyze_all_pairs.py --scores $AN/${t}_allpairs_0228_nfw.npz --root $DN --family NFW --registered-manifests $MN0 \
             --uu-manifests $MN --output $AN/${t} > $L/${T}_${set}_analysis_$t.log 2>&1 || echo "analysis of $t on $set failed"
       fi
-      [ -f $PN/${t}_predictions_0228_nfw.csv.gz ] || $PY $V3/infer_v3.py --root $DN --family NFW --run-dir $run --manifest-dir $MN2 \
-          --output-dir $PN --device cuda:$GPU --tag $t > $L/${T}_${set}_infer_$t.log 2>&1 || echo "manifest scoring of $t on $set failed"
+      [ -f $PN/${t}_predictions_0228_nfw.csv.gz ] || predict $v $t $run $DN NFW $AN/${t}_allpairs_0228_nfw.npz $MN2 $PN \
+          $L/${T}_${set}_infer_$t.log || echo "manifest scoring of $t on $set failed"
     done
+    fp32_only $PN nfw || { echo "analysis of $set skipped"; continue; }
     compare $PN $MN2 $W/compare_${set}_uu_cal nfw pi:cqt pi:early pi:v2info pi_s43:cqt
     $PY $V3/collect_v3.py --work $W --compare-dir compare_${set}_uu_cal --family nfw --out $W/collected_${set}_uu_cal.json > $L/${T}_${set}_collected.md 2>&1
     boot $PN nfw $W/threshold_bootstrap_${set}_uu_cal.json pi:cqt pi:early pi:v2info pi_s43:cqt
