@@ -27,16 +27,16 @@ C_FUSE, C_HEAD, C_EDGE, C_ARROW, C_NOTE = "#f7e3dd", "#f3e6f2", "#7f97ad", "#546
 FS = 7.0  # body text, points
 
 
-def box(ax, x, y, w, h, text, fc=C_BLOCK, ec=C_EDGE, fs=FS, weight="normal", head=None, lw=1.0):
+def box(ax, x, y, w, h, text, fc=C_BLOCK, ec=C_EDGE, fs=FS, weight="normal", head=None, lw=1.0, head_y=0.74, text_y=0.34):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.6",
                                 fc=fc, ec=ec, lw=lw, zorder=2))
     if head is None:
         ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs, zorder=3,
                 weight=weight, linespacing=1.35)
     else:
-        ax.text(x + w / 2, y + h * 0.74, head, ha="center", va="center", fontsize=fs + 0.5,
+        ax.text(x + w / 2, y + h * head_y, head, ha="center", va="center", fontsize=fs + 0.5,
                 weight="bold", zorder=3)
-        ax.text(x + w / 2, y + h * 0.34, text, ha="center", va="center", fontsize=fs, zorder=3,
+        ax.text(x + w / 2, y + h * text_y, text, ha="center", va="center", fontsize=fs, zorder=3,
                 linespacing=1.35)
 
 
@@ -79,17 +79,18 @@ def draw_head(ax, n_pi):
     ax.axis("off"); ax.set_xlim(0, 100); ax.set_ylim(0, 30)
     ax.text(0.3, 27.8, "(b)", fontsize=8.5, weight="bold", va="center")
     ax.text(7.5, 27.8, "Pairwise interaction and scoring head", fontsize=8.0, weight="bold", va="center")
-    y, h = 11.0, 11.0
-    box(ax, 0.5, y, 14.5, h, "$\\mathbf{f}_1,\\ \\mathbf{f}_2$\n3072-d each", fc="#ffffff")
-    box(ax, 20.0, y, 29.5, h, r"$[\,\mathbf{f}_1\odot\mathbf{f}_2,\ |\mathbf{f}_1-\mathbf{f}_2|\,]$" "\n$\\rightarrow$ 6144-d",
-        fc=C_FUSE, head="Pairwise interaction")
-    box(ax, 54.5, y, 29.5, h, "Linear $6144{\\to}256$, ReLU\nDropout 0.7, Linear $256{\\to}1$", fc=C_HEAD, head="Scoring head")
-    box(ax, 89.5, y + 1.5, 10.0, h - 3.0, "logit\n$z$", fc="#ffffff", weight="bold")
-    for x0, x1 in ((15.0, 20.0), (49.5, 54.5), (84.0, 89.5)):
+    y, h = 8.5, 15.0
+    box(ax, 0.5, y + 2.5, 16.0, h - 5.0, "$\\mathbf{f}_1,\\ \\mathbf{f}_2$\n3072-d each", fc="#ffffff", fs=FS - 0.4)
+    box(ax, 20.0, y, 32.5, h, r"$[\,\mathbf{f}_1\odot\mathbf{f}_2,\ |\mathbf{f}_1-\mathbf{f}_2|\,]$" "\n$\\rightarrow$ 6144-d",
+        fc=C_FUSE, head="Pairwise interaction", head_y=0.78, text_y=0.38)
+    box(ax, 56.5, y, 26.5, h, "Linear $6144{\\to}256$\nReLU, dropout 0.7\nLinear $256{\\to}1$", fc=C_HEAD, head="Scoring head",
+        head_y=0.82, text_y=0.38)
+    box(ax, 87.5, y + 3.0, 12.0, h - 6.0, "logit\n$z$", fc="#ffffff", weight="bold")
+    for x0, x1 in ((16.5, 20.0), (52.5, 56.5), (83.0, 87.5)):
         arrow(ax, x0, y + h / 2, x1, y + h / 2)
-    ax.text(50.0, 5.5, f"{n_pi / 1e6:.1f} M parameters; symmetric in the two events; each event encoded once per catalog",
+    ax.text(50.0, 4.6, f"{n_pi / 1e6:.1f} M parameters; symmetric in the two events; each event encoded once per catalog",
             ha="center", va="center", fontsize=FS - 0.6, color=C_NOTE)
-    ax.text(50.0, 2.0, "$z$ is a ranking statistic; thresholds are set on the empirical background",
+    ax.text(50.0, 1.4, "$z$ is a ranking statistic; thresholds are set on the empirical background",
             ha="center", va="center", fontsize=FS - 0.6, color=C_NOTE, style="italic")
 
 
