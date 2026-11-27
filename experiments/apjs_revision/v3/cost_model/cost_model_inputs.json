@@ -201,5 +201,35 @@
     "O4-like year (~200 BBH)": 200,
     "O5-like year (~1000 BBH)": 1000,
     "ET year (~1e5 BBH)": 100000
+  },
+  "staged_search": {
+    "_note": "Inputs of staged_search_fixed_efficiency.py. Literature values carry the place they were read; everything else is measured in this repository.",
+    "po2_efficiency": 0.65,
+    "po2_fpp": 2e-06,
+    "po2_operating_point_source": "Barsode, Goyal & Ajith 2025, ApJ 980, 258 (arXiv:2412.01278), abstract and Sec. 3.2: 65% of lensed pairs at a pair-wise false alarm probability of ~2e-6, the lowest value its background of ~5e5 unlensed pairs reaches; HLV at O4 sensitivity; aligned-spin dominant-mode signals; shot noise of the efficiencies ~3%",
+    "pe_per_event_s": 1800.0,
+    "pe_per_event_source": "same paper, App. D.4: 'about half an hour for each injection on a single CPU core' (IMRPhenomXAS, cogwheel)",
+    "joint_pe_per_pair_s": 36000.0,
+    "joint_pe_per_pair_source": "Barsode, Maity & Ajith 2026, ApJ 998, 294 (arXiv:2510.23238), Sec. 3.2: 'We optimistically assume that, for one pair of events, this analysis can be completed using ~10 CPU hrs of computing'",
+    "po2_cost_per_pair_s": [
+      0.1,
+      1.0,
+      10.0
+    ],
+    "po2_cost_per_pair_source": "10 s: Barsode, Maity & Ajith 2026, Sec. 3.2: 'The PO2.0 pipeline can compute the same Bayes factor, albeit with some approximations, in ~10 CPU seconds'. 0.1 and 1 s: Barsode 2026, PRD 114, 064045 (arXiv:2605.10333), Sec. III B: the newer implementation is 'about one to two orders of magnitude less computationally expensive' than the earlier one; the absolute values 1 s and 0.1 s are our inference from the two statements, no absolute time is given there",
+    "pi_resnet_event_cpu_s": 0.27306,
+    "pi_resnet_pair_cpu_s": 2.5208e-05,
+    "pi_resnet_cost_source": "bench_v3.py, one thread of a Xeon Silver 4314, fp32 (2026-11-08)",
+    "kept_fractions": [
+      0.9,
+      0.95,
+      0.99
+    ],
+    "events_per_year": {
+      "O4-like year": 200,
+      "O5-like year": 10000,
+      "ET year": 100000
+    },
+    "events_per_year_note": "200: order of the 161 candidates of GWTC-5.0. 10000: the catalog size Barsode, Maity & Ajith 2026 (Sec. 3.2) use for O5 ('with N~1e4'); the O4 network is used for it, O5 sensitivity was not simulated. 100000: order of the detectable binary-black-hole rate of our ET simulation (6.5e4 per year) and of Liao et al. 2017 (1e4 to 1e5 per year)"
   }
 }

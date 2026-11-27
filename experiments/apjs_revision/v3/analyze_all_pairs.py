@@ -140,6 +140,53 @@ def main():
     draws = rng.randint(0, nb, size=(a.bootstrap_replicates, nb))
     weights = np.stack([np.bincount(d, minlength=nb) for d in draws]).astype(float)
     pos_n = np.bincount(pb, weights=wp, minlength=nb).astype(float)
+
+    # Addendum 12: intervals that include the uncertainty of the thresholds. The blocks of the calibration
+    # unlensed events are resampled independently of the evaluation blocks; in every replicate the thresholds
+    # are the weighted quantiles of the resampled calibration pairs (a pair of blocks b, c carries the product
+    # of their multiplicities, as in u_boot) and the efficiency is that of the resampled evaluation lensed
+    # pairs at those thresholds.
+    cal_block = dict(zip(ub_file["unlensed_calibration_event_ids"].tolist(), ub_file["unlensed_calibration_block_ids"].tolist()))
+    cb = np.array([cal_block[int(e)] for e in cal["unl"]])
+    assert cb.max() < nb
+    i, j = np.triu_indices(len(cal["unl"]), 1)
+    cal_cell = (np.minimum(cb[i], cb[j]) * nb + np.maximum(cb[i], cb[j])).astype(np.int16)
+    del i, j
+    w_cal = cal["w_uu"] if RW else None
+    n_cal_cell = np.bincount(cal_cell, weights=w_cal, minlength=nb * nb).astype(float)
+    n_tail = min(len(cal["uu"]), max(10000, int(6 * max(TARGET_FPPS) * len(cal["uu"]))))
+    tail = np.argpartition(-cal["uu"], n_tail - 1)[:n_tail]
+    tail = tail[np.argsort(-cal["uu"][tail], kind="stable")]
+    tail_score, tail_cell = cal["uu"][tail], cal_cell[tail]
+    tail_w = np.ones(n_tail) if w_cal is None else w_cal[tail]
+    del tail, cal_cell
+    cal_draws = np.random.RandomState(a.seed + 1).randint(0, nb, size=(a.bootstrap_replicates, nb))
+    thr_boot = {f: np.empty(a.bootstrap_replicates) for f in TARGET_FPPS}
+    tri = np.triu(np.ones((nb, nb)))
+    tail_cell = tail_cell.astype(np.intp)
+    c = np.empty(n_tail)
+    for r in range(a.bootstrap_replicates):
+        m = np.bincount(cal_draws[r], minlength=nb).astype(float)
+        pair_w = (np.outer(m, m) * tri).ravel()        # cell (b, c) with b <= c: m_b m_c
+        np.take(pair_w, tail_cell, out=c)
+        np.multiply(c, tail_w, out=c)
+        np.cumsum(c, out=c)
+        total = float(n_cal_cell @ pair_w)
+        for f in TARGET_FPPS:
+            k = int(np.searchsorted(c, f * total, "left"))
+            assert k < n_tail, "calibration tail too short for the resampled threshold"
+            thr_boot[f][r] = tail_score[k]
+    order = np.argsort(-ev["pos"], kind="stable")
+    pos_desc, pos_block_desc = ev["pos"][order], pb[order]
+    pos_w_desc = np.ones(len(order)) if wp is None else wp[order]
+    block_cum = np.zeros((len(order) + 1, nb))
+    block_cum[np.arange(1, len(order) + 1), pos_block_desc] = pos_w_desc
+    block_cum = np.cumsum(block_cum, axis=0)            # row k: weight of the k highest-scoring pairs, per block
+
+    def total_interval(f):  # efficiency with resampled thresholds and resampled evaluation blocks
+        k = np.searchsorted(-pos_desc, -thr_boot[f], "right")      # pairs with score >= threshold
+        return interval((weights * block_cum[k]).sum(1) / (weights @ pos_n))
+
     ops = {}
     for f, thr in thresholds.items():
         det = ev["pos"] >= thr
@@ -150,6 +197,7 @@ def main():
         ops[f"{f:g}"] = {
             "threshold_logit": thr, "calibration_pairs_above": int((cal["uu"] >= thr).sum()),
             "efficiency": wmean(det, wp), "efficiency_ci": interval(eff_boot),
+            "efficiency_ci_with_threshold": total_interval(f), "threshold_ci": interval(thr_boot[f]),
             "achieved_fpp": wmean(exc, wu), "evaluation_pairs_above": int(exc.sum()),
             "fpp_ci": interval(u_boot(exc_cell, weights)),
             "fpp_lensed_lensed": float((ev["ll"] >= thr).mean()), "fpp_lensed_unlensed": float((ev["lu"] >= thr).mean())}
@@ -182,7 +230,7 @@ def main():
         ratio_u = (um.snr_net20 / um.snr_net_ler).to_numpy(); ratio_l = np.r_[pm.snr_net20_1 / pm.snr_net_ler_1, pm.snr_net20_2 / pm.snr_net_ler_2]
         out["detection_reweight"] = {
             "detectors": int(n_det), "snr_threshold": a.snr_threshold,
-            "note": "fpp_lensed_lensed, fpp_lensed_unlensed, the ROC file and the AUC are not reweighted",
+            "note": "fpp_lensed_lensed, fpp_lensed_unlensed and the AUC are not reweighted; no ROC file is written",
             "injected_over_ler_snr_unlensed_5_50_95": [float(v) for v in np.quantile(ratio_u, [0.05, 0.5, 0.95])],
             "injected_over_ler_snr_lensed_images_5_50_95": [float(v) for v in np.quantile(ratio_l, [0.05, 0.5, 0.95])],
             "mean_weight_unlensed_events": float(w_unl_all.mean()), "mean_weight_lensed_pairs": float((w_img[:, 0] * w_img[:, 1]).mean()),
@@ -192,10 +240,12 @@ def main():
             "weight_quantiles_unlensed_events_1_50_99": [float(v) for v in np.quantile(ev["w_unl"], [0.01, 0.5, 0.99])]}
     prefix = Path(a.output); prefix.parent.mkdir(parents=True, exist_ok=True)
     Path(f"{prefix}.json").write_text(json.dumps(out, indent=1))
-    pd.DataFrame(roc).to_csv(f"{prefix}_roc.csv", index=False)
+    if not RW:  # the ROC below is unweighted; a reweighted run does not write it
+        pd.DataFrame(roc).to_csv(f"{prefix}_roc.csv", index=False)
     print(json.dumps({k: out[k] for k in ("statistic", "counts", "auc_vs_unlensed_pairs", "detection_reweight") if k in out}, indent=1))
     for f, o in ops.items():
         print(f"P_f {f}: eff {100 * o['efficiency']:.1f} [{100 * o['efficiency_ci'][0]:.1f}, {100 * o['efficiency_ci'][1]:.1f}]  "
+              f"with threshold uncertainty [{100 * o['efficiency_ci_with_threshold'][0]:.1f}, {100 * o['efficiency_ci_with_threshold'][1]:.1f}]  "
               f"achieved {o['achieved_fpp']:.3g} [{o['fpp_ci'][0]:.3g}, {o['fpp_ci'][1]:.3g}]  "
               f"LL {o['fpp_lensed_lensed']:.3g}  LU {o['fpp_lensed_unlensed']:.3g}  (cal pairs above: {o['calibration_pairs_above']})")
     for e, o in keep.items():

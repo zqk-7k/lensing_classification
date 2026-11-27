@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# PROTOCOL_V3.md, Addenda 10 to 12: what follows the training runs.
+#   finish_v3.sh ET3|O4 [GPU]
+# ET3: the ET networks retrained on data_v3_ET3 (work_v3_ET3), evaluated on data_v3_ET2. O4: work_v3_O4.
+# 1. all-pairs analysis of every PI-type run (with and without the time delay), with the intervals that
+#    include the threshold uncertainty; detection reweighting of pi;
+# 2. manifests whose calibration background is every within-block pair of calibration unlensed events;
+#    every model scored on them (bf16), the time-delay statistic, the frozen analysis and its collection,
+#    and the bootstrap that also resamples the calibration background;
+# 3. the same frozen comparisons on the 100 000-pair manifests of Addendum 6 (for the record);
+# 4. ET3 only: the elliptical-NFW sets (unscaled: data_v3_ET2; at the S/N of the galaxy pairs: data_v3_ET2m);
+# 5. the window-offset check of Addendum 11 for pi.
+# Every step is skipped when its output exists, so the script can be run again after more runs finish.
+set -uo pipefail
+CFG=$1; GPU=${2:-0}
+REPO=/root/autodl-tmp/wjx_project/classcify-gw-lensing-pairs-main
+V3=$REPO/experiments/apjs_revision/v3
+BUILDER=$REPO/experiments/reproducibility/build_0228_pair_manifests.py
+PY=/root/miniconda3/bin/python
+REV=/root/autodl-tmp/apjs_rev; L=$REV/logs
+export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
+case $CFG in
+  ET3) D=$REV/data_v3_ET2; W=$REV/work_v3_ET3; WM=$REV/work_v3_ET2
+       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early cqt:42:cqt cqt:43:cqt_s43 pi_sp:42:pi_sp pi_un:42:pi_un pi_x2:42:pi_x2" ;;
+  O4)  D=$REV/data_v3_O4; W=$REV/work_v3_O4; WM=$W
+       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early cqt:42:cqt" ;;
+  *) echo "unknown configuration $CFG"; exit 2 ;;
+esac
+RUNS=$W/runs; M0=$WM/manifests; M=$WM/manifests_uu; M2=$WM/manifests_uu_cal; A=$W/allpairs
+T=v3_fin_$CFG
+PAIRS="pi:v2info pi:cqt pi:early pi:pi3A pi:cqt_s43 pi_s43:cqt_s43 pi_sp:pi pi_un:pi pi_x2:pi"
+for s in 43 44 45; do PAIRS="$PAIRS pi_s$s:cqt pi_s$s:early pi_s$s:v2info pi_s$s:pi3A"; done
+TD_PAIRS="pi_tdc:pi pi_tdc:cqt_tdc pi_tdc:v2info_tdc pi_tdc:early_tdc pi_tdc:pi3A_tdc pi_s43_tdc:cqt_tdc pi_s43_tdc:pi_s43 pi_s44_tdc:pi_s44 pi_s45_tdc:pi_s45"
+cd $REPO
+mkdir -p $A
+
+is_pi() { case $1 in pi|pi3A|v2info|pi_sp|pi_un|pi_x2) return 0 ;; *) return 1 ;; esac; }
+
+compare() {  # compare PRED_DIR MANIFEST_DIR OUT_DIR FAMILY "A:B ..."
+  local pd=$1 md=$2 od=$3 fam=$4 n=0; shift 4
+  mkdir -p $od
+  for p in $*; do
+    IFS=: read x y <<< "$p"
+    [ -f $pd/${x}_predictions_0228_${fam}.csv.gz ] && [ -f $pd/${y}_predictions_0228_${fam}.csv.gz ] || continue
+    [ -f $od/${x}_vs_${y}/core/core_results.json ] && continue
+    $PY $V3/compare_v3.py --pred-dir $pd --a $x --b $y --manifest-dir $md --out $od/${x}_vs_${y} --family $fam \
+        > $L/${T}_compare_$(basename $od)_${x}_${y}.log 2>&1 &
+    n=$((n + 1)); [ $((n % 6)) -eq 0 ] && wait
+  done
+  wait
+}
+
+boot() {  # boot PRED_DIR FAMILY OUT_JSON "A:B ..."   (models: every prediction file present)
+  local pd=$1 fam=$2 out=$3; shift 3
+  local tags="" pairs=""
+  for f in $pd/*_predictions_0228_${fam}.csv.gz; do t=$(basename $f _predictions_0228_${fam}.csv.gz); tags="$tags,$t"; done
+  for p in $*; do
+    IFS=: read x y <<< "$p"
+    [ -f $pd/${x}_predictions_0228_${fam}.csv.gz ] && [ -f $pd/${y}_predictions_0228_${fam}.csv.gz ] && pairs="$pairs,$p"
+  done
+  $PY $V3/manifest_threshold_bootstrap.py --pred-dir $pd --family $fam --models "${tags#,}" --pairs "${pairs#,}" --out $out \
+      > ${out%.json}.txt 2>&1 || echo "bootstrap of $(basename $pd) failed"
+}
+
+# 1. all pairs
+for vt in $MODELS; do
+  IFS=: read v s t <<< "$vt"
+  is_pi $v || continue
+  run=$RUNS/${v}_seed$s; [ -f $run/summary.json ] || continue
+  [ -f $A/${t}_allpairs_0228_sis.npz ] || $PY $V3/score_all_pairs.py --root $D --run-dir $run --manifest-dir $M0 --output-dir $A --tag $t \
+      --device cuda:$GPU > $L/${T}_allpairs_$t.log 2>&1 || { echo "all-pairs scoring of $t failed"; continue; }
+  for sfx in "" _tdc; do
+    grep -q efficiency_ci_with_threshold $A/${t}${sfx}.json 2>/dev/null && continue
+    $PY $V3/analyze_all_pairs.py --scores $A/${t}_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
+        --output $A/${t}${sfx} $([ -n "$sfx" ] && echo --time-delay) > $L/${T}_analysis_${t}${sfx}.log 2>&1 || echo "analysis of $t$sfx failed"
+  done
+done
+for t in pi pi_tdc; do
+  [ -f $A/pi_allpairs_0228_sis.npz ] || break
+  grep -q efficiency_ci_with_threshold $A/${t}_detrw.json 2>/dev/null && continue
+  $PY $V3/analyze_all_pairs.py --scores $A/pi_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
+      --output $A/${t}_detrw --detection-reweight $([ $t = pi_tdc ] && echo --time-delay) > $L/${T}_analysis_${t}_detrw.log 2>&1 \
+      || echo "reweighting of $t failed"
+done
+echo "[$(date +%m-%d\ %H:%M)] all pairs"
+
+# 2. enlarged calibration background, 3. the 100 000-pair manifests
+[ -f $M2/unlensed_blocks.npz ] || $PY $V3/build_uu_manifests.py --data-root $D --registered-manifests $M0 --output-dir $M2 --calibration-all \
+    > $L/${T}_manifests_uu_cal.log 2>&1 || { echo "manifests with the enlarged calibration background failed"; exit 1; }
+for set in uu_cal uu; do
+  MM=$M2; [ $set = uu ] && MM=$M
+  P=$W/predictions_$set; mkdir -p $P
+  for vt in $MODELS; do
+    IFS=: read v s t <<< "$vt"
+    run=$RUNS/${v}_seed$s; [ -f $run/summary.json ] || continue
+    [ -f $P/${t}_predictions_0228_sis.csv.gz ] || $PY $V3/infer_v3.py --root $D --run-dir $run --manifest-dir $MM --output-dir $P \
+        --device cuda:$GPU --tag $t > $L/${T}_infer_${set}_$t.log 2>&1 || { echo "manifest scoring of $t ($set) failed"; continue; }
+    [ -f $P/${t}_tdc_predictions_0228_sis.csv.gz ] || $PY $V3/combine_td.py --root $D --manifest-dir $MM --pred-dir $P --variant $t \
+        --span-from 0228 --suffix tdc >> $L/${T}_td_$set.log 2>&1 || echo "time delay of $t ($set) failed"
+  done
+  compare $P $MM $W/compare_$set sis $PAIRS $TD_PAIRS
+  $PY $V3/collect_v3.py --work $W --compare-dir compare_$set --out $W/collected_$set.json > $L/${T}_collected_$set.md 2>&1
+  boot $P sis $W/threshold_bootstrap_$set.json $PAIRS $TD_PAIRS
+  echo "[$(date +%m-%d\ %H:%M)] manifests $set"
+done
+
+# 4. elliptical-NFW sets
+if [ $CFG = ET3 ]; then
+  NFW_MODELS="pi:42:pi pi:43:pi_s43 v2info:42:v2info early:42:early cqt:42:cqt"
+  for set in nfw nfwm; do
+    DN=$D; MN0=$WM/manifests_nfw; MN=$WM/manifests_nfw_uu
+    if [ $set = nfwm ]; then
+      DN=$REV/data_v3_ET2m; MN0=$W/manifests_nfwm; MN=$W/manifests_nfwm_uu
+      [ -f $MN0/pair_manifest_audit.json ] || $PY $BUILDER --data-root $DN --output-dir $MN0 --families SIS,NFW > $L/${T}_${set}_manifests.log 2>&1 \
+        || { echo "manifests of $set failed"; continue; }
+      [ -f $MN/unlensed_blocks.npz ] || $PY $V3/build_uu_manifests.py --data-root $DN --registered-manifests $MN0 --output-dir $MN --family NFW \
+        > $L/${T}_${set}_manifests_uu.log 2>&1 || { echo "unlensed-pair manifests of $set failed"; continue; }
+    fi
+    MN2=$W/manifests_${set}_uu_cal
+    [ -f $MN2/unlensed_blocks.npz ] || $PY $V3/build_uu_manifests.py --data-root $DN --registered-manifests $MN0 --output-dir $MN2 --family NFW \
+        --calibration-all > $L/${T}_${set}_manifests_uu_cal.log 2>&1 || { echo "enlarged-calibration manifests of $set failed"; continue; }
+    PN=$W/predictions_${set}_uu_cal; AN=$W/allpairs_${set}
+    mkdir -p $PN $AN
+    for vt in $NFW_MODELS; do
+      IFS=: read v s t <<< "$vt"
+      run=$RUNS/${v}_seed$s; [ -f $run/summary.json ] || continue
+      if is_pi $v && [ ! -f $AN/${t}.json ]; then
+        $PY $V3/score_all_pairs.py --root $DN --family NFW --run-dir $run --manifest-dir $MN0 --output-dir $AN --tag $t \
+            --device cuda:$GPU > $L/${T}_${set}_allpairs_$t.log 2>&1 || { echo "all-pairs scoring of $t on $set failed"; continue; }
+        $PY $V3/analyze_all_pairs.py --scores $AN/${t}_allpairs_0228_nfw.npz --root $DN --family NFW --registered-manifests $MN0 \
+            --uu-manifests $MN --output $AN/${t} > $L/${T}_${set}_analysis_$t.log 2>&1 || echo "analysis of $t on $set failed"
+      fi
+      [ -f $PN/${t}_predictions_0228_nfw.csv.gz ] || $PY $V3/infer_v3.py --root $DN --family NFW --run-dir $run --manifest-dir $MN2 \
+          --output-dir $PN --device cuda:$GPU --tag $t > $L/${T}_${set}_infer_$t.log 2>&1 || echo "manifest scoring of $t on $set failed"
+    done
+    compare $PN $MN2 $W/compare_${set}_uu_cal nfw pi:cqt pi:early pi:v2info pi_s43:cqt
+    $PY $V3/collect_v3.py --work $W --compare-dir compare_${set}_uu_cal --family nfw --out $W/collected_${set}_uu_cal.json > $L/${T}_${set}_collected.md 2>&1
+    boot $PN nfw $W/threshold_bootstrap_${set}_uu_cal.json pi:cqt pi:early pi:v2info pi_s43:cqt
+    echo "[$(date +%m-%d\ %H:%M)] $set"
+  done
+fi
+
+# 5. window offsets (Addendum 11)
+if [ -f $RUNS/pi_seed42/summary.json ] && [ ! -f $A/pi_jit.json ]; then
+  $PY $V3/score_all_pairs.py --root $D --run-dir $RUNS/pi_seed42 --manifest-dir $M0 --output-dir $A --tag pi_jit --device cuda:$GPU \
+      --offset-jitter-seed 20261127 > $L/${T}_allpairs_pi_jit.log 2>&1 || echo "offset scoring failed"
+  $PY $V3/analyze_all_pairs.py --scores $A/pi_jit_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
+      --output $A/pi_jit > $L/${T}_analysis_pi_jit.log 2>&1 || echo "offset analysis failed"
+fi
+echo FINISH_${CFG}_DONE

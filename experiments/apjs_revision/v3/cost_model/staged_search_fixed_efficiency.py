@@ -5,25 +5,33 @@
   B  PI-ResNet -> joint PE           no posterior before the joint analysis
   C  PI-ResNet -> PO2.0 -> joint PE  PI-ResNet decides which pairs reach the overlap statistic
 
-The requirement is stated relative to A: the search must keep at least a fraction x of the lensed
-pairs that PO2.0 alone recovers at its published operating point (efficiency e_B at false-positive
-probability p_B). For C this fixes the PI-ResNet threshold: it is the one that keeps a fraction x of
-the lensed pairs, and the fraction p_P(x) of unrelated pairs it passes is read from the measured
-operating points against unlensed pairs (analyze_all_pairs.py, "fixed_efficiency"). Passing more pairs
-costs more and passing fewer misses the requirement, so there is no other free choice in C. The
-overall efficiency of C lies between x * e_B (the two stages miss independent pairs) and
-min(x, e_B) (they miss the same pairs); x is chosen so that the lower bound meets the requirement.
-For B the PI-ResNet statistic with the time delay must itself reach x * e_B, which fixes its
-false-positive probability from its ROC.
+Requirement, stated relative to A: the search keeps at least a fraction x of the lensed pairs that
+PO2.0 alone recovers at its published operating point (efficiency e_B at false-positive probability
+p_B), i.e. an overall efficiency of at least x e_B.
 
-Per year of N events (N (N - 1) / 2 pairs), in CPU-seconds:
+C. PI-ResNet keeps a fraction k of all lensed pairs and passes a fraction p_P(k) of the unrelated
+pairs, read from its measured ROC against unlensed pairs. The fraction of lensed pairs that pass both
+stages lies between max(0, k + e_B - 1), when PI-ResNet loses only pairs that PO2.0 would have
+recovered, and min(k, e_B); it is k e_B when the two stages miss pairs independently. Two choices of
+k are therefore tabulated:
+  independent   k = x                 meets the requirement if the misses are independent
+  guaranteed    k = 1 - e_B (1 - x)   meets it whatever the correlation of the misses
+Passing more pairs costs more and passing fewer misses the requirement, so k is the only free choice.
+
+B. The PI-ResNet statistic with the time delay must itself reach x e_B, which fixes its
+false-positive probability p_P' from its ROC.
+
+Per year of N events (n_pair = N (N - 1) / 2 pairs), in CPU-seconds:
   A:  N c_pe + n_pair c_B + p_B n_pair C_J
   B:  N c_event + n_pair c_head + p_P' n_pair C_J
-  C:  N c_event + n_pair c_head + f_ev N c_pe + p_P n_pair c_B + p_P p_B n_pair C_J
-      f_ev = 1 - (1 - p_P)^(N - 1): events that keep at least one partner still need a posterior.
-The last term of C takes the false-positive probabilities of the two stages as independent.
+  C:  N c_event + n_pair c_head + f_ev N c_pe + p_P n_pair c_B + p_J n_pair C_J
+      f_ev = 1 - (1 - p_P)^(N - 1): an event that keeps at least one partner still needs a posterior.
+      p_J, the fraction of unrelated pairs that pass both stages, lies between p_P p_B (independent
+      false positives) and min(p_P, p_B) (every false positive of the rarer stage also passes the
+      other). Both ends are tabulated.
 
-Only the standard library is used. Inputs: cost_model_inputs.json and the all-pairs results.
+Only the standard library is used. Inputs: the block "staged_search" of cost_model_inputs.json (values
+from the literature, each with its source) and the all-pairs results (ROC files) of the networks.
 """
 from __future__ import annotations
 
@@ -51,53 +59,63 @@ def interp_fpp_at_eff(roc_path: Path, eff: float) -> float:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=str(HERE.parent / "results_uu"))
+    ap.add_argument("--et-dir", default="ET", help="sub-directory of --results with the ET all-pairs results")
+    ap.add_argument("--o4-dir", default="O4")
+    ap.add_argument("--tags", default="pi,pi_s43,pi_s44,pi_s45", help="PI-ResNet runs to tabulate (missing ones are skipped)")
     ap.add_argument("--out", default=str(HERE / "staged_search_fixed_efficiency.csv"))
     a = ap.parse_args()
     inp = json.loads((HERE / "cost_model_inputs.json").read_text())
-    ov = inp["overlap"]
-    e_B, p_B, c_pe, C_J = ov["eff"], ov["fap"], ov["pe_per_event_s"], inp["C_PE_ref_s"]
-    cost = inp["PI"]["ET_v3"]["cost"]
-    c_event, c_head = cost["event_encoding_cpu_s"], cost["pair_head_cpu_s"]
+    ss = inp["staged_search"]
+    e_B, p_B, c_pe, C_J = ss["po2_efficiency"], ss["po2_fpp"], ss["pe_per_event_s"], ss["joint_pe_per_pair_s"]
+    c_event, c_head = ss["pi_resnet_event_cpu_s"], ss["pi_resnet_pair_cpu_s"]
     rows = []
-    for cfg, cat in (("O4", "O4-like year (~200 BBH)"), ("O4", "O5-like year (~1000 BBH)"), ("ET", "ET year (~1e5 BBH)")):
-        N = inp["catalogues"][cat]
+    for sub, cat in ((a.o4_dir, "O4-like year"), (a.o4_dir, "O5-like year"), (a.et_dir, "ET year")):
+        N = ss["events_per_year"][cat]
         n_pair = N * (N - 1) / 2
-        for seed_tag in ("pi", "pi_s43"):
-            net = json.loads((Path(a.results) / cfg / f"{seed_tag}.json").read_text())["fixed_efficiency"]
-            roc_td = Path(a.results) / cfg / f"{seed_tag}_tdc_roc.csv"
-            for c_B in (1.0, 10.0, 60.0):
+        for tag in a.tags.split(","):
+            roc, roc_td = Path(a.results) / sub / f"{tag}_roc.csv", Path(a.results) / sub / f"{tag}_tdc_roc.csv"
+            if not roc.exists():
+                continue
+            for c_B in ss["po2_cost_per_pair_s"]:
                 A = N * c_pe + n_pair * c_B + p_B * n_pair * C_J
-                for x in ("0.9", "0.95", "0.99"):
-                    k = net[x]
-                    p_P, kept = k["fpp"], k["efficiency"]
-                    f_ev = 1.0 - (1.0 - p_P) ** (N - 1)
-                    C = N * c_event + n_pair * c_head + f_ev * N * c_pe + p_P * n_pair * c_B + p_P * p_B * n_pair * C_J
-                    target = float(x) * e_B
+                for x in ss["kept_fractions"]:
+                    target = x * e_B
                     try:
                         p_td = interp_fpp_at_eff(roc_td, target)
                         B = N * c_event + n_pair * c_head + p_td * n_pair * C_J
-                    except ValueError:
+                    except (ValueError, FileNotFoundError):
                         p_td, B = float("nan"), float("nan")
-                    rows.append({
-                        "catalog": cat, "events": N, "pi_resnet_model": seed_tag, "po2_cost_per_pair_s": c_B,
-                        "kept_fraction_required": float(x), "overall_efficiency_required": round(target, 4),
-                        "A_po2_jpe_cpu_years": A / YEAR,
-                        "B_pi_td_fpp": p_td, "B_pairs_to_jpe": p_td * n_pair, "B_pi_jpe_cpu_years": B / YEAR,
-                        "C_pi_fpp": p_P, "C_pi_kept_measured": kept, "C_events_needing_pe_fraction": f_ev,
-                        "C_pairs_to_po2": p_P * n_pair, "C_pairs_to_jpe": p_P * p_B * n_pair,
-                        "C_pi_po2_jpe_cpu_years": C / YEAR, "A_over_C": A / C,
-                        "C_overall_efficiency_low": kept * e_B, "C_overall_efficiency_high": min(kept, e_B)})
+                    for rule, k in (("independent", x), ("guaranteed", 1.0 - e_B * (1.0 - x))):
+                        p_P = interp_fpp_at_eff(roc, k)
+                        f_ev = 1.0 - (1.0 - p_P) ** (N - 1)
+                        base = N * c_event + n_pair * c_head + f_ev * N * c_pe + p_P * n_pair * c_B
+                        C_ind = base + p_P * p_B * n_pair * C_J
+                        C_cor = base + min(p_P, p_B) * n_pair * C_J
+                        rows.append({
+                            "catalog": cat, "events": N, "pi_resnet_run": tag, "po2_cost_per_pair_s": c_B,
+                            "x_fraction_of_po2_pairs_required": x, "overall_efficiency_required": round(target, 4),
+                            "kept_fraction_rule": rule, "pi_resnet_kept_fraction_k": round(k, 4),
+                            "pi_resnet_fpp_at_k": p_P,
+                            "overall_efficiency_C_min": max(0.0, k + e_B - 1.0), "overall_efficiency_C_independent": k * e_B,
+                            "overall_efficiency_C_max": min(k, e_B),
+                            "A_cpu_years": A / YEAR,
+                            "B_pi_td_fpp": p_td, "B_pairs_to_joint_pe": p_td * n_pair, "B_cpu_years": B / YEAR,
+                            "C_events_needing_pe_fraction": f_ev, "C_pairs_to_po2": p_P * n_pair,
+                            "C_cpu_years_independent_fp": C_ind / YEAR, "C_cpu_years_correlated_fp": C_cor / YEAR,
+                            "A_over_C_independent_fp": A / C_ind, "A_over_C_correlated_fp": A / C_cor,
+                            "single_event_pe_cpu_years": N * c_pe / YEAR})
     with open(a.out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     print(f"PO2.0: efficiency {e_B} at {p_B:g}; PE {c_pe:g} s per event; joint PE {C_J:g} s per pair; "
           f"PI-ResNet {c_event:g} s per event + {c_head:g} s per pair (one CPU thread)\n")
-    hdr = f"{'catalog':26s} {'seed':7s} {'c_B':>4s} {'keep':>5s} {'A [CPU-yr]':>11s} {'B [CPU-yr]':>11s} {'C [CPU-yr]':>11s} {'A/C':>6s} {'p_P':>8s} {'to PO2':>9s} {'to JPE (C)':>10s} {'eff C':>13s}"
-    print(hdr)
+    print(f"{'catalog':13s} {'run':7s} {'c_B':>5s} {'x':>5s} {'rule':11s} {'k':>6s} {'p_P':>8s} {'A':>9s} {'B':>9s} "
+          f"{'C ind':>8s} {'C cor':>8s} {'A/C ind':>8s} {'A/C cor':>8s} {'eff C min-ind-max':>19s}")
     for r in rows:
-        print(f"{r['catalog']:26s} {r['pi_resnet_model']:7s} {r['po2_cost_per_pair_s']:4.0f} {r['kept_fraction_required']:5.2f} "
-              f"{r['A_po2_jpe_cpu_years']:11.3g} {r['B_pi_jpe_cpu_years']:11.3g} {r['C_pi_po2_jpe_cpu_years']:11.3g} {r['A_over_C']:6.1f} "
-              f"{r['C_pi_fpp']:8.3g} {r['C_pairs_to_po2']:9.3g} {r['C_pairs_to_jpe']:10.3g} "
-              f"{r['C_overall_efficiency_low']:.3f}-{r['C_overall_efficiency_high']:.3f}")
+        print(f"{r['catalog']:13s} {r['pi_resnet_run']:7s} {r['po2_cost_per_pair_s']:5g} {r['x_fraction_of_po2_pairs_required']:5.2f} "
+              f"{r['kept_fraction_rule']:11s} {r['pi_resnet_kept_fraction_k']:6.4f} {r['pi_resnet_fpp_at_k']:8.3g} "
+              f"{r['A_cpu_years']:9.3g} {r['B_cpu_years']:9.3g} {r['C_cpu_years_independent_fp']:8.3g} {r['C_cpu_years_correlated_fp']:8.3g} "
+              f"{r['A_over_C_independent_fp']:8.1f} {r['A_over_C_correlated_fp']:8.1f} "
+              f"{r['overall_efficiency_C_min']:.3f}-{r['overall_efficiency_C_independent']:.3f}-{r['overall_efficiency_C_max']:.3f}")
     print(f"\nwrote {a.out}")
 
 

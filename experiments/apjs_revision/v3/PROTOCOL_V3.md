@@ -319,3 +319,52 @@ every event displaced independently by an offset drawn as in training (tag `pi_j
 Addendum 10 at ET, `pi` seed 42 at O4). Thresholds are set on the displaced calibration pairs. The
 efficiencies are reported next to those of the aligned windows. No network has been scored with
 displaced windows at this point.
+
+## Addendum 12, 2026-11-27 (after an independent review of the analysis code; before any retrained network of Addendum 10 was scored)
+
+What has been seen: the results of Addenda 6 and 7 for the networks trained on `data_v3_ET` and for
+O4, and the output of the two scripts below when they were tested on those existing scores. No
+network of Addendum 10 has been scored.
+
+**Intervals that include the uncertainty of the thresholds.** The registered intervals resample the
+evaluation partition only; the thresholds are fixed numbers in them. Scoring the same lensed pairs
+against the 100 000-pair manifests and against all pairs showed what that leaves out: at P_f = 1e-4
+the two intervals do not overlap in 7 of 14 cases. From here on the quoted intervals also resample
+the calibration background, independently of the evaluation blocks, and recompute the thresholds in
+every replicate:
+
+- all pairs: `analyze_all_pairs.py` writes `efficiency_ci_with_threshold` next to the registered
+  `efficiency_ci` (pairs of calibration blocks b, c carry the product of the block multiplicities);
+- manifests: `manifest_threshold_bootstrap.py`, for every model and for the paired differences (all
+  models share the replicates).
+
+The registered intervals stay in the result files. A reweighted run no longer writes a ROC file (the
+file was the unweighted curve).
+
+**Enlarged calibration background for the models scored pair by pair.** With 100 000 calibration
+pairs the P_f = 1e-3 threshold rests on 100 pairs and the 1e-4 threshold on 10. `build_uu_manifests.py
+--calibration-all` takes every within-block pair of calibration unlensed events as calibration
+background (ET 448 500, O4 286 800; same blocks, same positives, the evaluation partition unchanged).
+Every model is scored on these manifests (`finish_v3.sh`), and **the efficiencies of early fusion and
+CQT-DeiT and all paired differences that are quoted come from them**, at P_f = 1e-2 and 1e-3. The
+100 000-pair manifests of Addenda 6 and 10 are still scored and kept in the repository. For the
+elliptical-NFW sets only the enlarged-calibration manifests are scored (this replaces the 100 000-pair
+manifests named in Addendum 10 for those sets). For the PI-type networks the quoted efficiencies
+remain the all-pairs ones.
+
+**Staged-search model.** `cost_model/staged_search_fixed_efficiency.py` is revised: (i) its inputs
+are read from the block `staged_search` of `cost_model_inputs.json`, each with the place in the
+literature it was taken from (PO2.0 per pair 0.1, 1 and 10 CPU-seconds; joint parameter estimation
+10 CPU-hours per pair; single-event parameter estimation half a CPU-hour); (ii) the fraction of
+unrelated pairs that pass both PI-ResNet and PO2.0 is tabulated at both ends, independent false
+positives and fully correlated ones; (iii) the fraction of lensed pairs PI-ResNet must keep is given
+for independent misses (k = x) and for the worst case (k = 1 - e_B (1 - x)), and the overall
+efficiency of the chain is bounded below by max(0, k + e_B - 1), not by k e_B as an earlier docstring
+said; (iv) the false-positive probability of PI-ResNet at a kept fraction is read from its
+evaluation ROC.
+
+**Check made after the review.** The two lensed draws of `ler` that the catalogs pool were made after
+seeding numpy with the same number. The stored catalogs were compared: no system of an evaluation
+catalog occurs in the corresponding development catalog, no system occurs twice within a catalog,
+and no single value of the primary mass, source redshift or lens redshift is shared between the two
+(ET with `data_v3_ET` and `data_v3_ET3`, and O4; lensed and unlensed).

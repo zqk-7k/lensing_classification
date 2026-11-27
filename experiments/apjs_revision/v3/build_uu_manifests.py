@@ -47,6 +47,9 @@ def main():
     ap.add_argument("--seed", type=int, default=20261126)
     ap.add_argument("--background-count", type=int, default=100000)
     ap.add_argument("--blocks", type=int, default=10)
+    ap.add_argument("--calibration-all", action="store_true",
+                    help="calibration background = every within-block pair of calibration unlensed events (Addendum 12); "
+                         "blocks and the evaluation partition are those of the default call")
     a = ap.parse_args()
     root, reg, out = Path(a.data_root), Path(a.registered_manifests), Path(a.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -64,8 +67,9 @@ def main():
         blocks = assign_blocks(ids, a.blocks, seed + 1)
         left, right, block = within_block_pairs(ids, blocks, a.blocks)
         available = len(left)
-        assert available >= a.background_count, (available, a.background_count)
-        pick = np.sort(np.random.RandomState(seed).choice(len(left), a.background_count, replace=False))
+        count = available if (a.calibration_all and partition == "calibration") else a.background_count
+        assert available >= count, (available, count)
+        pick = np.arange(available) if count == available else np.sort(np.random.RandomState(seed).choice(len(left), count, replace=False))
         left, right, block = left[pick], right[pick], block[pick]
         rho_l, rho_r = snr[left].astype(float), snr[right].astype(float)
         background = pd.DataFrame({
@@ -81,7 +85,7 @@ def main():
             "calibration_or_evaluation": partition, "pair_seed": seed})
         frame = pd.concat([positives, background[positives.columns]], ignore_index=True)
         assert frame.pair_id.is_unique and (left < right).all()
-        assert len(set(zip(left.tolist(), right.tolist()))) == a.background_count  # unordered pairs are distinct
+        assert len(set(zip(left.tolist(), right.tolist()))) == count  # unordered pairs are distinct
         path = out / f"0228_{fam}_{partition}_pairs.csv.gz"
         frame.to_csv(path, index=False, compression="gzip")
         products[path.name] = {"rows": len(frame), "positives": int(frame.label.sum()),
@@ -92,7 +96,8 @@ def main():
         block_file[f"unlensed_{partition}_block_ids"] = np.array([blocks[k] for k in sorted(blocks)], dtype=np.int64)
     np.savez_compressed(out / "unlensed_blocks.npz", **block_file)
     audit = {"status": "pass", "seed": a.seed, "blocks": a.blocks, "background": "unlensed-unlensed, unordered, distinct",
-             "background_per_partition": a.background_count, "registered_manifests": str(reg),
+             "background_per_partition": a.background_count, "calibration_all_within_block_pairs": bool(a.calibration_all),
+             "registered_manifests": str(reg),
              "split_sha256": sha256(out / split_name), "products": products, "score_inspection": False}
     (out / "pair_manifest_audit.json").write_text(json.dumps(audit, indent=2))
     print(json.dumps(audit, indent=2))
