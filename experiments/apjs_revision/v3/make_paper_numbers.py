@@ -25,7 +25,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FPP = {"2": "0.01", "3": "0.001", "4": "0.0001", "5": "1e-05"}
 TAGS = {"pi": "pi", "pi_s43": "pi43", "pi_s44": "pi44", "pi_s45": "pi45", "pi3A": "piA", "v2info": "red",
-        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "early_s43": "early43", "cqt": "cqt", "cqt_s43": "cqt43"}
+        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "early_s43": "early43", "early_s44": "early44",
+        "early_s45": "early45", "pi3A_s43": "piA43", "pi3A_s44": "piA44", "pi3A_s45": "piA45", "cqt": "cqt", "cqt_s43": "cqt43"}
+# networks trained more than once: the trainings of each, in the order of their seeds (42, 43, 44, 45)
+GROUPS = {"pi": ["pi", "pi_s43", "pi_s44", "pi_s45"], "piA": ["pi3A", "pi3A_s43", "pi3A_s44", "pi3A_s45"],
+          "early": ["early", "early_s43", "early_s44", "early_s45"], "cqt": ["cqt", "cqt_s43"], "red": ["v2info"]}
 SEEDS = ["pi", "pi_s43", "pi_s44", "pi_s45"]
 SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw_uu_cal"), "NFWm": ("ET3_NFWm", "nfwm_uu_cal"),
         "ETfirst": ("ET", "uu")}   # ETfirst: the ET networks trained on the first development catalog (data_v3_ET), kept for the record
@@ -130,9 +134,25 @@ def allpairs(res: Path):
                 put(f"{name}.seeds.{td}mean{n}", pct(sum(e) / len(e)), src, f"mean over seeds of operating_points[{f}].efficiency")
                 put(f"{name}.seeds.{td}min{n}", pct(min(e)), src, "minimum over seeds")
                 put(f"{name}.seeds.{td}max{n}", pct(max(e)), src, "maximum over seeds")
+                others = [j["operating_points"][f]["efficiency"] for t, j in runs if t != "pi"]
+                put(f"{name}.seeds.{td}othersmin{n}", pct(min(others)), src, "minimum over the seeds other than 42")
+                put(f"{name}.seeds.{td}othersmax{n}", pct(max(others)), src, "maximum over the seeds other than 42")
             a = [j["auc_vs_unlensed_pairs"] for _, j in runs]
             put(f"{name}.seeds.{td}aucmin", f"{min(a):.4f}", src, "minimum AUC over seeds")
             put(f"{name}.seeds.{td}aucmax", f"{max(a):.4f}", src, "maximum AUC over seeds")
+        for group in ("piA",):                              # the same for the stream-A-only network
+            for td, suffix in (("", ""), ("td", "_tdc")):
+                runs = [(t, load(d / f"{t}{suffix}.json")) for t in GROUPS[group]]
+                runs = [(t, j) for t, j in runs if j is not None]
+                if not runs:
+                    continue
+                src = ", ".join(f"{sub}/{t}{suffix}.json" for t, _ in runs)
+                put(f"{name}.as.{group}.{td}n", len(runs), src, "number of trainings available")
+                for n, f in FPP.items():
+                    e = [j["operating_points"][f]["efficiency"] for _, j in runs]
+                    put(f"{name}.as.{group}.{td}mean{n}", pct(sum(e) / len(e)), src, f"mean over the trainings of operating_points[{f}].efficiency")
+                    put(f"{name}.as.{group}.{td}min{n}", pct(min(e)), src, "minimum over the trainings")
+                    put(f"{name}.as.{group}.{td}max{n}", pct(max(e)), src, "maximum over the trainings")
         for td, suffix in (("", ""), ("td", "_tdc")):       # detection reweighting
             js = load(d / f"pi{suffix}_detrw.json")
             if js is None:
@@ -180,6 +200,27 @@ def manifests(res: Path):
                 put(f"{k}auc", f"{col['models'][model]['auc']:.4f}", f"{sub}/collected_{mset}.json", f"models.{model}.auc")
             if model == "pi":
                 put(f"{name}.m.ncalpairs", thousands(o["calibration_background_pairs"]), src, "models.pi.calibration_background_pairs")
+        for group, tags in GROUPS.items():                   # mean and range over the trainings of each network, on the common set
+            for td, sfx in (("", ""), ("td", "_tdc")):
+                have = [t for t in tags if t + sfx in boot["models"]]
+                if not have:
+                    continue
+                gsrc = src + ": models " + ", ".join(t + sfx for t in have)
+                put(f"{name}.ms.{group}.{td}n", len(have), gsrc, "number of trainings available")
+                for n, f in FPP.items():
+                    e = [boot["models"][t + sfx][f]["efficiency"] for t in have if f in boot["models"][t + sfx]]
+                    if len(e) != len(have):
+                        continue
+                    put(f"{name}.ms.{group}.{td}mean{n}", pct(sum(e) / len(e)), gsrc, f"mean over the trainings of [{f}].efficiency")
+                    put(f"{name}.ms.{group}.{td}min{n}", pct(min(e)), gsrc, "minimum over the trainings")
+                    put(f"{name}.ms.{group}.{td}max{n}", pct(max(e)), gsrc, "maximum over the trainings")
+        for a_, b_ in (("pi", "early"), ("pi", "piA"), ("pi", "cqt"), ("pi", "red")):     # difference of the means of two networks
+            for td in ("", "td"):
+                for n in FPP:
+                    ka, kb = f"{name}.ms.{a_}.{td}mean{n}", f"{name}.ms.{b_}.{td}mean{n}"
+                    if ka in VALUES and kb in VALUES:
+                        put(f"{name}.ms.{a_}-{b_}.{td}{n}", f"{float(VALUES[ka]['value']) - float(VALUES[kb]['value']):.1f}", src,
+                            f"difference of the two means over trainings ({ka}, {kb})")
         for other in ("early", "cqt", "pi3A", "v2info"):      # smallest difference over the PI-ResNet seeds
             for n, f in FPP.items():
                 vals = [boot["pairs"][f"{t}-{other}"][f]["difference"] for t in SEEDS if f"{t}-{other}" in boot["pairs"] and f in boot["pairs"][f"{t}-{other}"]]
@@ -356,6 +397,21 @@ def selection(res: Path):
                 if sel:
                     put(f"{name}.sel.sid{td}.{label}", f"{100 * sum(int(r['detected']) for r in sel) / sum(int(r['n']) for r in sel):.0f}", src,
                         f"sidereal_offset, {stat}, bins with offset {'<= 0.05' if label == 'near' else '>= 0.3'} d: detected / n")
+        ci_ = lambda r: f"[{100 * float(r['ci_low']):.0f}, {100 * float(r['ci_high']):.0f}]"
+        g = [r for r in rows if r["variable"] == "rho_min x sidereal_offset" and r["statistic"] == "logit"]   # Addendum 17
+        for i, x in enumerate(sorted({float(r["x_lo"]) for r in g})):
+            for r in g:
+                if float(r["x_lo"]) == x and float(r["y_lo"]) in (0.0, 0.3):
+                    label = "near" if float(r["y_lo"]) == 0.0 else "far"
+                    put(f"{name}.sel.sidq.{i + 1}.{label}", f"{100 * float(r['efficiency']):.0f}", src,
+                        f"rho_min quartile {i + 1} x sidereal_offset {r['y_lo']} to {r['y_hi']} d: efficiency")
+                    put(f"{name}.sel.sidq.{i + 1}.{label}ci", ci_(r), src, "the same: Wilson 95 % interval")
+                    put(f"{name}.sel.sidq.{i + 1}.{label}n", r["n"], src, "the same: number of pairs")
+        for r in rows:
+            if r["kind"] == "category" and r["variable"] == "has_type_III" and r["statistic"] == "logit":
+                put(f"{name}.sel.typeIII.{r['label']}", f"{100 * float(r['efficiency']):.0f}", src, f"has_type_III = {r['label']}: efficiency")
+                put(f"{name}.sel.typeIII.{r['label']}ci", ci_(r), src, "the same: Wilson 95 % interval")
+                put(f"{name}.sel.typeIII.{r['label']}n", r["n"], src, "the same: number of pairs")
         for var2, short2, edge2 in (("mtot_det", "snrmass", "massedge"), ("delay_days", "snrdelay", "delayedge")):
             g = [r for r in rows if r["variable"] == f"rho_min x {var2}" and r["statistic"] == "logit"]
             xs, ys = sorted({float(r["x_lo"]) for r in g}), sorted({float(r["y_lo"]) for r in g})
@@ -418,6 +474,62 @@ def background(res: Path):
                 for i, r in enumerate(rows):
                     cumn += int(r["pairs"])
                     put(f"{name}.bg.{i + 1}.pairshare", sig(100 * cumn / tot, 2), src, f"mass_similarity bins 1..{i + 1}: cumulative share of all pairs")
+
+
+def mass_conditional(res: Path):
+    """Thresholds set per range of total mass (background_anatomy.py, Addendum 17)."""
+    for name in ("ET", "O4"):
+        sub = SETS[name][0]
+        p = res / sub / "pi_mass_conditional.csv"
+        if not p.exists():
+            continue
+        rows = list(csv.DictReader(p.open()))
+        src = f"{sub}/pi_mass_conditional.csv"
+        put(f"{name}.mc.n", len(rows), src, "number of ranges of total mass")
+        put(f"{name}.mc.calpairs", thousands(min(int(r["calibration_pairs"]) for r in rows)), src, "smallest calibration_pairs of a range")
+        glob, cond, fpp, enough = [], [], [], []
+        for i, r in enumerate(rows):
+            n = int(r["evaluation_lensed_pairs"])
+            k = f"{name}.mc.{i + 1}."
+            for edge in ("mtot_lo", "mtot_hi"):
+                x = float(r[edge])
+                put(k + edge[5:], "" if x in (0.0, float("inf")) else f"{x:.0f}", src, edge)
+            put(k + "nlensed", thousands(n), src, "evaluation_lensed_pairs")
+            g, c = int(r["lensed_above_global_0.001"]) / n, int(r["lensed_above_0.001"]) / n
+            f = int(r["evaluation_pairs_above_global_0.001"]) / int(r["evaluation_pairs"])
+            put(k + "effglob3", f"{100 * g:.0f}", src, "lensed_above_global_0.001 / evaluation_lensed_pairs")
+            put(k + "effcond3", f"{100 * c:.0f}", src, "lensed_above_0.001 / evaluation_lensed_pairs")
+            put(k + "fppglob3", sci(f), src, "evaluation_pairs_above_global_0.001 / evaluation_pairs")
+            put(k + "fppcond3", sci(int(r["evaluation_pairs_above_0.001"]) / int(r["evaluation_pairs"])), src, "evaluation_pairs_above_0.001 / evaluation_pairs")
+            if n >= 100:            # ranges with enough lensed pairs for the summary below
+                glob.append(g); cond.append(c)
+            fpp.append(f)
+        put(f"{name}.mc.effglobmin3", f"{100 * min(glob):.0f}", src, "smallest efficiency at the threshold of the whole background, ranges with at least 100 lensed pairs")
+        put(f"{name}.mc.effglobmax3", f"{100 * max(glob):.0f}", src, "largest of the same")
+        put(f"{name}.mc.effcondmin3", f"{100 * min(cond):.0f}", src, "smallest efficiency at the threshold of the range, ranges with at least 100 lensed pairs")
+        put(f"{name}.mc.effcondmax3", f"{100 * max(cond):.0f}", src, "largest of the same")
+        put(f"{name}.mc.fppratiomin3", sig(min(fpp) / 1e-3, 2), src, "smallest (evaluation_pairs_above_global_0.001 / evaluation_pairs) / 1e-3")
+        put(f"{name}.mc.fppratiomax3", sig(max(fpp) / 1e-3, 2), src, "largest of the same")
+        tot_l, tot_c = sum(int(r["evaluation_lensed_pairs"]) for r in rows), sum(int(r["lensed_above_0.001"]) for r in rows)
+        put(f"{name}.mc.effcondall3", f"{100 * tot_c / tot_l:.0f}", src, "sum of lensed_above_0.001 / sum of evaluation_lensed_pairs")
+
+
+def table_mass():
+    """Efficiency by range of total mass at the threshold of the whole background and at the threshold of the range."""
+    lines = []
+    for name in ("ET", "O4"):
+        if f"{name}.mc.n" not in VALUES:
+            return None
+        lines.append(f"\\multicolumn{{5}}{{c}}{{{name}}} \\\\")
+        lines.append("\\hline")
+        for i in range(1, int(v(f"{name}.mc.n")) + 1):
+            k = f"{name}.mc.{i}."
+            lo, hi = v(k + "lo"), v(k + "hi")
+            rng = f"below {hi}" if not lo else f"above {lo}" if not hi else f"{lo}--{hi}"
+            lines.append(f"{rng} & {v(k + 'nlensed')} & ${v(k + 'fppglob3')}$ & {v(k + 'effglob3')} & {v(k + 'effcond3')} \\\\")
+        if name == "ET":
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
 
 
 def training(res: Path):
@@ -565,25 +677,42 @@ NET_ROWS = [("PI-ResNet", "pi"), ("Stream A only", "piA"), ("Reduced input", "re
 
 
 def table_results():
-    """AUC and efficiency at P_f = 1e-3 of the five networks (seed 42) on the common set of pairs: ET, O4, elliptical NFW;
-    without and with the time delay."""
-    def cell(name, short, td, what):                                       # every network on the common set of pairs
-        return v(f"{name}.m.{short}.{td}{what}")
+    """The five networks on the common set of pairs at P_f = 1e-3: AUC and efficiency of seed 42 with its interval, and the mean
+    and range of the efficiency over the trainings; ET, O4 and (seed 42 only) the elliptical NFW set; without and with the time delay."""
     lines = []
     for td, head in (("", "Network alone"), ("td", "With the time delay")):
-        lines.append(f"\\multicolumn{{7}}{{c}}{{{head}}} \\\\")
+        lines.append(f"\\multicolumn{{10}}{{c}}{{{head}}} \\\\")
         lines.append("\\hline")
         for label, short in NET_ROWS:
-            cells = []
-            for name in ("ET", "O4", "NFWm"):
-                if td and name == "NFWm":
-                    cells += ["\\nodata", "\\nodata"]
-                    continue
-                e, c = cell(name, short, td, "eff3"), cell(name, short, td, "ci3")
-                cells += [cell(name, short, td, "auc"), f"{e} {c}" if e != "\\nodata" else e]
+            cells = [v(f"ET.ms.{short}.{td}n")]
+            for name in ("ET", "O4"):
+                e, c = v(f"{name}.m.{short}.{td}eff3"), v(f"{name}.m.{short}.{td}ci3")
+                n = v(f"{name}.ms.{short}.{td}n", "1")
+                rng = f"{v(f'{name}.ms.{short}.{td}mean3')} ({v(f'{name}.ms.{short}.{td}min3')}--{v(f'{name}.ms.{short}.{td}max3')})" if n != "1" else "\\nodata"
+                cells += [v(f"{name}.m.{short}.{td}auc"), f"{e} {c}" if e != "\\nodata" else e, rng]
+            if td:
+                cells += ["\\nodata", "\\nodata"]
+            else:
+                e, c = v(f"NFWm.m.{short}.eff3"), v(f"NFWm.m.{short}.ci3")
+                cells += [v(f"NFWm.m.{short}.auc"), f"{e} {c}" if e != "\\nodata" else e]
             lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
         if not td:
             lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
+def table_trainings():
+    """Efficiency at P_f = 1e-3 of every training of the networks that were trained more than once (common set of pairs)."""
+    cols = [("ET", "pi"), ("ET", "early"), ("ET", "piA"), ("ET", "cqt"), ("O4", "pi"), ("O4", "early")]
+    lines = []
+    for i, seed in enumerate(("42", "43", "44", "45")):
+        cells = []
+        for name, group in cols:
+            tags = GROUPS[group]
+            cells.append(v(f"{name}.m.{TAGS[tags[i]]}.eff3") if i < len(tags) else "\\nodata")
+        lines.append(f"{seed} & " + " & ".join(cells) + " \\\\")
+    lines.append("\\hline")
+    lines.append("Mean & " + " & ".join(v(f"{name}.ms.{group}.mean3") for name, group in cols) + " \\\\")
     return "\n".join(lines) + "\n"
 
 
@@ -732,7 +861,10 @@ def check_complete(tables: dict):
             problems.append(f"{name}: not four PI-ResNet seeds")
     if v("cost.nseeds", "0") != "4":
         problems.append("staged search: not four PI-ResNet runs")
-    expected = {"population": 8, "results": 12, "seeds": 0, "checks": 5, "staged": 0}   # cells that are empty by design
+    # cells that are empty by design. results: ranges of the two networks trained once at ET (2 x 2), of those trained once at O4
+    # (3 x 2), the NFW columns with the time delay (5 x 2) and the stream-A-only network on the NFW set (2). trainings: CQT-DeiT
+    # has two trainings (2 cells).
+    expected = {"population": 8, "results": 22, "seeds": 0, "trainings": 2, "mass": 0, "checks": 5, "staged": 0}
     for name, n in expected.items():
         if tables.get(name) is None:
             problems.append(f"table {name} was not written")
@@ -754,11 +886,11 @@ def main():
     global STAGED_CSV
     STAGED_CSV = a.staged_csv
     a.out.mkdir(parents=True, exist_ok=True)
-    for f in (allpairs, manifests, population, checks, selection, background, training, staged):
+    for f in (allpairs, manifests, population, checks, selection, background, mass_conditional, training, staged):
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
-                                        ("checks", table_checks), ("staged", table_staged))}
+                                        ("trainings", table_trainings), ("mass", table_mass), ("checks", table_checks), ("staged", table_staged))}
     if a.strict:
         check_complete(tables)
     (a.out / "numbers.tex").write_text("".join(f"\\setval{{{k}}}{{{x['value']}}}\n" for k, x in sorted(VALUES.items())))

@@ -297,7 +297,7 @@ def fig_selection(res: Path, out: Path):
             rows.append(g.assign(configuration=cfg, panel="sidereal_offset in halves of rho_min", x_median=mid))
         ax.set_xlim(-0.02, 0.52)
         plain_log_axis(axes[r, 0].xaxis, [10, 20, 50, 100] if cfg == "ET" else [7, 10, 15, 20])
-        plain_log_axis(axes[r, 1].xaxis, [30, 100, 300])
+        plain_log_axis(axes[r, 1].xaxis, [50, 100, 200, 400])
         plain_log_axis(axes[r, 2].xaxis, [0.01, 1, 100])
         axes[r, 0].set_ylabel("efficiency at $P_f=10^{-3}$ [%]")
         panel_label(axes[r, 0], "ET" if cfg == "ET" else "O4")
@@ -307,11 +307,12 @@ def fig_selection(res: Path, out: Path):
         axes[r, 1].set_xlabel(r"total mass [$M_\odot$]")
         axes[r, 2].set_xlabel("time delay [days]")
         axes[r, 3].set_xlabel("offset from whole\nsidereal days [days]")
-    for c, (title, ncol) in ((0, ("", 1)), (1, ("S/N of the fainter image:", 2)), (3, ("S/N (delays above one day):", 1))):
+    fig.tight_layout(rect=(0, 0, 1, 0.87), h_pad=1.0, w_pad=0.7)
+    for c, x, title, ncol in ((0, 0.02, "statistic", 1), (1, 0.30, "fainter-image S/N (second column)", 2),
+                              (3, 0.74, "fainter-image S/N (fourth column)", 1)):
         h, l = axes[0, c].get_legend_handles_labels()
-        axes[0, c].legend(h, l, loc="lower center", bbox_to_anchor=(0.5 if c != 0 else 1.1, 1.13), ncol=ncol, fontsize=6.3, handlelength=2.2,
-                          columnspacing=1.0, title=title or None, title_fontsize=6.3, borderaxespad=0.0)
-    fig.tight_layout(rect=(0, 0, 1, 1), h_pad=1.0, w_pad=0.6)
+        fig.legend(h, l, loc="upper left", bbox_to_anchor=(x, 1.0), ncol=ncol, fontsize=6.4, handlelength=2.3, columnspacing=1.2,
+                   title=title, title_fontsize=6.4, alignment="left")
     save(fig, out, "fig_selection")
     keep = ["configuration", "panel", "x_lo", "x_hi", "y_lo", "y_hi", "x_median", "statistic", "target_fpp", "n", "detected", "efficiency", "ci_low", "ci_high"]
     pd.concat(rows)[keep].to_csv(out / "fig_selection.csv", index=False, float_format="%.6g")
