@@ -195,4 +195,10 @@ if [ -f $RUNS/pi_seed42/summary.json ] && [ ! -f $A/pi_jit.json ]; then
   $PY $V3/analyze_all_pairs.py --scores $A/pi_jit_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
       --output $A/pi_jit > $L/${T}_analysis_pi_jit.log 2>&1 || echo "offset analysis failed"
 fi
+if [ -f $RUNS/pi_seed42/summary.json ] && [ ! -f $A/pi_jit1.json ]; then   # Addendum 19: offsets of at most one step of 1/128 s
+  $PY $V3/score_all_pairs.py --root $D --run-dir $RUNS/pi_seed42 --manifest-dir $M0 --output-dir $A --tag pi_jit1 --device cuda:$GPU \
+      --offset-jitter-seed 20261128 --offset-jitter-units 1 > $L/${T}_allpairs_pi_jit1.log 2>&1 || echo "small-offset scoring failed"
+  $PY $V3/analyze_all_pairs.py --scores $A/pi_jit1_allpairs_0228_sis.npz --root $D --registered-manifests $M0 --uu-manifests $M \
+      --output $A/pi_jit1 > $L/${T}_analysis_pi_jit1.log 2>&1 || echo "small-offset analysis failed"
+fi
 echo FINISH_${CFG}_DONE

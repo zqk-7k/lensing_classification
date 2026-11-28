@@ -15,6 +15,7 @@ together with the event indices. Stored noisy data, evaluation offsets, no augme
 --offset-jitter-seed displaces the window of every event independently by a uniform random offset of
 up to +/-0.125 s in steps of 1/128 s (the distribution used in training) instead of the fixed
 evaluation offset; it measures the sensitivity of the scores to an error of the merger time.
+--offset-jitter-units N limits the offsets to N steps either way (N = 1: +/-7.8 ms).
 """
 from __future__ import annotations
 
@@ -45,6 +46,8 @@ def main():
     ap.add_argument("--pair-chunk", type=int, default=100000, help="pairs per head evaluation")
     ap.add_argument("--offset-jitter-seed", type=int, default=None,
                     help="random window offset per event, uniform over the training range (default: fixed evaluation offset)")
+    ap.add_argument("--offset-jitter-units", type=int, default=L.MAX_OFF_UNITS // 2,
+                    help="largest offset either way, in steps of 1/128 s (default 16: the training range of +/-0.125 s)")
     a = ap.parse_args()
     dev = torch.device(a.device)
     root, run = Path(a.root), Path(a.run_dir)
@@ -67,7 +70,9 @@ def main():
         out = []
         units = None
         if a.offset_jitter_seed is not None:  # offset o in [0, MAX_OFF_UNITS]: stream A starts at 16 o, stream B at o
-            units = np.random.RandomState(a.offset_jitter_seed + {"img1": 1, "img2": 2, "unl": 3}[kind]).randint(0, L.MAX_OFF_UNITS + 1, n)
+            half, u = L.MAX_OFF_UNITS // 2, a.offset_jitter_units
+            assert 0 < u <= half
+            units = np.random.RandomState(a.offset_jitter_seed + {"img1": 1, "img2": 2, "unl": 3}[kind]).randint(half - u, half + u + 1, n)
         for s in range(0, n, a.batch):
             e = min(n, s + a.batch)
             if units is None:
@@ -124,7 +129,8 @@ def main():
     (od / f"{a.tag}_allpairs_0228_{fam}.metadata.json").write_text(json.dumps({
         "run_dir": str(run), "checkpoint": a.checkpoint, "checkpoint_step": ck.get("step"), "val_auc": ck.get("val_auc"),
         "checkpoint_sha256": hashlib.sha256((run / a.checkpoint).read_bytes()).hexdigest(), "variant": cfg["variant"],
-        "root": str(root), "precision": "fp32", "offset_jitter_seed": a.offset_jitter_seed, "counts": {k: int(np.size(x)) for k, x in result.items()}}, indent=2))
+        "root": str(root), "precision": "fp32", "offset_jitter_seed": a.offset_jitter_seed,
+        "offset_jitter_units": a.offset_jitter_units if a.offset_jitter_seed is not None else None, "counts": {k: int(np.size(x)) for k, x in result.items()}}, indent=2))
     print(f"wrote {path}", flush=True)
 
 

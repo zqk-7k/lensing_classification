@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FPP = {"2": "0.01", "3": "0.001", "4": "0.0001", "5": "1e-05"}
 TAGS = {"pi": "pi", "pi_s43": "pi43", "pi_s44": "pi44", "pi_s45": "pi45", "pi3A": "piA", "v2info": "red",
-        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "early": "early", "early_s43": "early43", "early_s44": "early44",
+        "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "pi_jit1": "pijitone", "early": "early", "early_s43": "early43", "early_s44": "early44",
         "early_s45": "early45", "pi3A_s43": "piA43", "pi3A_s44": "piA44", "pi3A_s45": "piA45", "cqt": "cqt", "cqt_s43": "cqt43"}
 # networks trained more than once: the trainings of each, in the order of their seeds (42, 43, 44, 45)
 GROUPS = {"pi": ["pi", "pi_s43", "pi_s44", "pi_s45"], "piA": ["pi3A", "pi3A_s43", "pi3A_s44", "pi3A_s45"],
@@ -111,6 +111,8 @@ def allpairs(res: Path):
                     put(f"{k}fppci{n}", f"[{sci(o['fpp_ci'][0])},\\,{sci(o['fpp_ci'][1])}]", src, f"operating_points[{f}].fpp_ci")
                     put(f"{k}fppLL{n}", sci(o["fpp_lensed_lensed"]), src, f"operating_points[{f}].fpp_lensed_lensed")
                     put(f"{k}fppLU{n}", sci(o["fpp_lensed_unlensed"]), src, f"operating_points[{f}].fpp_lensed_unlensed")
+                    put(f"{k}fppLLratio{n}", sig(o["fpp_lensed_lensed"] / float(f), 2), src, f"operating_points[{f}].fpp_lensed_lensed / {f}")
+                    put(f"{k}fppLUratio{n}", sig(o["fpp_lensed_unlensed"] / float(f), 2), src, f"operating_points[{f}].fpp_lensed_unlensed / {f}")
                     put(f"{k}ncal{n}", thousands(o["calibration_pairs_above"]), src, f"operating_points[{f}].calibration_pairs_above")
                 if tag == "pi" and not td:
                     c = js["counts"]
@@ -134,6 +136,8 @@ def allpairs(res: Path):
                 put(f"{name}.seeds.{td}mean{n}", pct(sum(e) / len(e)), src, f"mean over seeds of operating_points[{f}].efficiency")
                 put(f"{name}.seeds.{td}min{n}", pct(min(e)), src, "minimum over seeds")
                 put(f"{name}.seeds.{td}max{n}", pct(max(e)), src, "maximum over seeds")
+                if min(e) > 0:
+                    put(f"{name}.seeds.{td}ratio{n}", sig(max(e) / min(e), 2), src, "maximum over seeds / minimum over seeds")
                 others = [j["operating_points"][f]["efficiency"] for t, j in runs if t != "pi"]
                 put(f"{name}.seeds.{td}othersmin{n}", pct(min(others)), src, "minimum over the seeds other than 42")
                 put(f"{name}.seeds.{td}othersmax{n}", pct(max(others)), src, "maximum over the seeds other than 42")
@@ -734,7 +738,8 @@ def table_seeds():
 def table_checks():
     rows = [("PI-ResNet (seed 42)", "pi", None), ("Common sign for the two images", "pisp", "pisp-pi"),
             ("Unlensed pairs among the training negatives", "piun", "piun-pi"), ("80,000 training steps", "pix2", "pix2-pi"),
-            ("Windows displaced by up to $\\pm0.125\\,$s", "pijit", None), ("Selection on the injected waveform", "pirw", None),
+            ("Windows displaced by up to $\\pm0.125\\,$s", "pijit", None), ("Windows displaced by up to $\\pm7.8\\,$ms", "pijitone", None),
+            ("Selection on the injected waveform", "pirw", None),
             ("Selection on the S/N of the whole band", "pirw5", None)]
     lines = []
     for label, short, pair in rows:
@@ -864,7 +869,7 @@ def check_complete(tables: dict):
     # cells that are empty by design. results: ranges of the two networks trained once at ET (2 x 2), of those trained once at O4
     # (3 x 2), the NFW columns with the time delay (5 x 2) and the stream-A-only network on the NFW set (2). trainings: CQT-DeiT
     # has two trainings (2 cells).
-    expected = {"population": 8, "results": 22, "seeds": 0, "trainings": 2, "mass": 0, "checks": 5, "staged": 0}
+    expected = {"population": 8, "results": 22, "seeds": 0, "trainings": 2, "mass": 0, "checks": 7, "staged": 0}
     for name, n in expected.items():
         if tables.get(name) is None:
             problems.append(f"table {name} was not written")

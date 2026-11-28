@@ -570,3 +570,14 @@ Reported for each: every training, the mean and the range, on the enlarged-calib
 networks is then made between the four trainings of each and not between single networks; the
 paired differences of seed 42 stay in the result files. Whatever the additional trainings show is
 reported.
+
+## Addendum 19, 2026-11-28 (window offsets of the size of a timing error; before this was scored)
+
+What has been seen: the result of the check of Addendum 11 on the corrected catalogs. With the
+windows of every event displaced by up to 0.125 s either way, the range used in training, the
+efficiency of `pi` at P_f = 1e-3 is 38.7 % instead of 42.0 % at ET and 18.2 % instead of 18.6 % at O4.
+That range is about a hundred times the timing uncertainty of a detected signal, so the check does
+not say what an error of realistic size does. `score_all_pairs.py --offset-jitter-seed 20261128
+--offset-jitter-units 1` displaces every window by -1, 0 or +1 steps of 1/128 s (7.8 ms, the
+resolution of stream B) with equal probability (tag `pi_jit1`; `pi` seed 42 at ET and at O4);
+thresholds are set on the displaced calibration pairs, as in Addendum 11. Both checks are reported.
