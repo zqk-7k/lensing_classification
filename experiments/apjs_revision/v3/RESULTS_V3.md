@@ -1,5 +1,11 @@
 # v3 results: all detectors, low-frequency start, fresh noise, compact catalogs
 
+> **This file is the record of release v3.0.0 and is kept as it was.** Three things have changed since: the background is
+> now pairs of unlensed events (PROTOCOL_V3.md, Addendum 6), the ET networks were retrained on a development catalog with
+> each image at its own arrival time (Addendum 10), and the sign of the type-II images in the simulated data was corrected
+> (Addendum 16). The numbers below are therefore not the current results. The current results are in
+> [results_uu/README.md](results_uu/README.md), which is written from the result files by `make_paper_numbers.py`.
+
 Status: all sections filled (2026-11-08). Protocol addenda 4 and 5 were decided after scores were read; see PROTOCOL_V3.md.
 Protocol: `PROTOCOL_V3.md` (committed before any 0228 score was computed; addenda 1 and 2 before any score was read, addendum 3 before any O4 score was read, addenda 4 and 5 after).
 
