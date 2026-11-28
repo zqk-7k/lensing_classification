@@ -1,0 +1,411 @@
+{
+ "work_v3_ET3/pi": {
+  "calibration_pairs": 4498500,
+  "evaluation_pairs": 24496500,
+  "evaluation_lensed_pairs": 3500,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.744100332260132,
+    "calibration_pairs_at_or_above": 44985,
+    "efficiency": 0.8068571428571428,
+    "achieved_fpp": 0.00950584777417182,
+    "analysis_threshold": 3.744100332260132,
+    "analysis_efficiency": 0.8068571428571428,
+    "analysis_achieved_fpp": 0.00950584777417182,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 5.470980167388916,
+    "calibration_pairs_at_or_above": 4498,
+    "efficiency": 0.42028571428571426,
+    "achieved_fpp": 0.00103333129222542,
+    "analysis_threshold": 5.470839023590088,
+    "analysis_efficiency": 0.42028571428571426,
+    "analysis_achieved_fpp": 0.00103365786949156,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 6.482792377471924,
+    "calibration_pairs_at_or_above": 449,
+    "efficiency": 0.18742857142857142,
+    "achieved_fpp": 0.00010772967566795256,
+    "analysis_threshold": 6.481589317321777,
+    "analysis_efficiency": 0.188,
+    "analysis_achieved_fpp": 0.00010805625293409263,
+    "lensed_pairs_between_the_thresholds": 2,
+    "efficiency_difference_points": 0.05714285714285838
+   },
+   "1e-05": {
+    "threshold": 7.102619647979736,
+    "calibration_pairs_at_or_above": 44,
+    "efficiency": 0.07428571428571429,
+    "achieved_fpp": 1.3593778703080032e-05,
+    "analysis_threshold": 7.1000471115112305,
+    "analysis_efficiency": 0.07485714285714286,
+    "analysis_achieved_fpp": 1.3675423019615048e-05,
+    "lensed_pairs_between_the_thresholds": 2,
+    "efficiency_difference_points": 0.057142857142856995
+   }
+  }
+ },
+ "work_v3_ET3/pi_s43": {
+  "calibration_pairs": 4498500,
+  "evaluation_pairs": 24496500,
+  "evaluation_lensed_pairs": 3500,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.6136677265167236,
+    "calibration_pairs_at_or_above": 44985,
+    "efficiency": 0.728,
+    "achieved_fpp": 0.009791684526360908,
+    "analysis_threshold": 3.6136677265167236,
+    "analysis_efficiency": 0.728,
+    "analysis_achieved_fpp": 0.009791684526360908,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 5.314690113067627,
+    "calibration_pairs_at_or_above": 4498,
+    "efficiency": 0.32771428571428574,
+    "achieved_fpp": 0.0009652399322352173,
+    "analysis_threshold": 5.314602851867676,
+    "analysis_efficiency": 0.32771428571428574,
+    "analysis_achieved_fpp": 0.0009654032208682873,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 6.4086689949035645,
+    "calibration_pairs_at_or_above": 449,
+    "efficiency": 0.10514285714285715,
+    "achieved_fpp": 0.00010025922070499867,
+    "analysis_threshold": 6.408190727233887,
+    "analysis_efficiency": 0.10514285714285715,
+    "analysis_achieved_fpp": 0.00010030004286326618,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "1e-05": {
+    "threshold": 7.567592144012451,
+    "calibration_pairs_at_or_above": 44,
+    "efficiency": 0.025142857142857144,
+    "achieved_fpp": 9.756495825934317e-06,
+    "analysis_threshold": 7.566919326782227,
+    "analysis_efficiency": 0.025142857142857144,
+    "analysis_achieved_fpp": 9.756495825934317e-06,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   }
+  }
+ },
+ "work_v3_ET3/pi_s44": {
+  "calibration_pairs": 4498500,
+  "evaluation_pairs": 24496500,
+  "evaluation_lensed_pairs": 3500,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.636509418487549,
+    "calibration_pairs_at_or_above": 44985,
+    "efficiency": 0.8051428571428572,
+    "achieved_fpp": 0.009572061314881718,
+    "analysis_threshold": 3.636509418487549,
+    "analysis_efficiency": 0.8051428571428572,
+    "analysis_achieved_fpp": 0.009572061314881718,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 5.640394687652588,
+    "calibration_pairs_at_or_above": 4498,
+    "efficiency": 0.404,
+    "achieved_fpp": 0.001027861123017574,
+    "analysis_threshold": 5.640340805053711,
+    "analysis_efficiency": 0.404,
+    "analysis_achieved_fpp": 0.0010279019451758414,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 7.491384029388428,
+    "calibration_pairs_at_or_above": 449,
+    "efficiency": 0.09885714285714285,
+    "achieved_fpp": 0.00012801828832690384,
+    "analysis_threshold": 7.489978790283203,
+    "analysis_efficiency": 0.09885714285714285,
+    "analysis_achieved_fpp": 0.00012814075480170636,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "1e-05": {
+    "threshold": 14.701818466186523,
+    "calibration_pairs_at_or_above": 44,
+    "efficiency": 0.012857142857142857,
+    "achieved_fpp": 1.8859837119588512e-05,
+    "analysis_threshold": 14.65516185760498,
+    "analysis_efficiency": 0.013142857142857144,
+    "analysis_achieved_fpp": 1.9186414385728573e-05,
+    "lensed_pairs_between_the_thresholds": 1,
+    "efficiency_difference_points": 0.02857142857142867
+   }
+  }
+ },
+ "work_v3_ET3/pi_s45": {
+  "calibration_pairs": 4498500,
+  "evaluation_pairs": 24496500,
+  "evaluation_lensed_pairs": 3500,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.6598563194274902,
+    "calibration_pairs_at_or_above": 44985,
+    "efficiency": 0.7997142857142857,
+    "achieved_fpp": 0.009808666544200192,
+    "analysis_threshold": 3.6598563194274902,
+    "analysis_efficiency": 0.7997142857142857,
+    "analysis_achieved_fpp": 0.009808666544200192,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 5.618426322937012,
+    "calibration_pairs_at_or_above": 4498,
+    "efficiency": 0.3914285714285714,
+    "achieved_fpp": 0.0010385973506419285,
+    "analysis_threshold": 5.618312835693359,
+    "analysis_efficiency": 0.3914285714285714,
+    "analysis_achieved_fpp": 0.0010386789949584634,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 7.484526634216309,
+    "calibration_pairs_at_or_above": 449,
+    "efficiency": 0.09171428571428572,
+    "achieved_fpp": 0.0001379788949441757,
+    "analysis_threshold": 7.481441497802734,
+    "analysis_efficiency": 0.09171428571428572,
+    "analysis_achieved_fpp": 0.00013834629436858327,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "1e-05": {
+    "threshold": 17.03737449645996,
+    "calibration_pairs_at_or_above": 44,
+    "efficiency": 0.010857142857142857,
+    "achieved_fpp": 1.0613761149551976e-05,
+    "analysis_threshold": 17.035419464111328,
+    "analysis_efficiency": 0.010857142857142857,
+    "analysis_achieved_fpp": 1.0613761149551976e-05,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   }
+  }
+ },
+ "work_v3_O4/pi": {
+  "calibration_pairs": 2878800,
+  "evaluation_pairs": 15677200,
+  "evaluation_lensed_pairs": 2800,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.087038516998291,
+    "calibration_pairs_at_or_above": 28788,
+    "efficiency": 0.42607142857142855,
+    "achieved_fpp": 0.0102887632995688,
+    "analysis_threshold": 3.087038516998291,
+    "analysis_efficiency": 0.42607142857142855,
+    "analysis_achieved_fpp": 0.0102887632995688,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 4.366476535797119,
+    "calibration_pairs_at_or_above": 2878,
+    "efficiency": 0.18571428571428572,
+    "achieved_fpp": 0.0010323272012859438,
+    "analysis_threshold": 4.366407871246338,
+    "analysis_efficiency": 0.18571428571428572,
+    "analysis_achieved_fpp": 0.001032390988186666,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 5.486322402954102,
+    "calibration_pairs_at_or_above": 287,
+    "efficiency": 0.07571428571428572,
+    "achieved_fpp": 0.00010480187788635725,
+    "analysis_threshold": 5.484591484069824,
+    "analysis_efficiency": 0.07571428571428572,
+    "analysis_achieved_fpp": 0.00010499323858852347,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "1e-05": {
+    "threshold": 7.117131233215332,
+    "calibration_pairs_at_or_above": 28,
+    "efficiency": 0.023214285714285715,
+    "achieved_fpp": 6.825198377261246e-06,
+    "analysis_threshold": 7.090882301330566,
+    "analysis_efficiency": 0.023571428571428573,
+    "analysis_achieved_fpp": 7.3354935830377874e-06,
+    "lensed_pairs_between_the_thresholds": 1,
+    "efficiency_difference_points": 0.035714285714285796
+   }
+  }
+ },
+ "work_v3_O4/pi_s43": {
+  "calibration_pairs": 2878800,
+  "evaluation_pairs": 15677200,
+  "evaluation_lensed_pairs": 2800,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.1352896690368652,
+    "calibration_pairs_at_or_above": 28788,
+    "efficiency": 0.4332142857142857,
+    "achieved_fpp": 0.010257380144413544,
+    "analysis_threshold": 3.1352896690368652,
+    "analysis_efficiency": 0.4332142857142857,
+    "analysis_achieved_fpp": 0.010257380144413544,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 4.452447414398193,
+    "calibration_pairs_at_or_above": 2878,
+    "efficiency": 0.17535714285714285,
+    "achieved_fpp": 0.0010435536958130279,
+    "analysis_threshold": 4.452367305755615,
+    "analysis_efficiency": 0.17535714285714285,
+    "analysis_achieved_fpp": 0.001043745056515194,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 5.607973575592041,
+    "calibration_pairs_at_or_above": 287,
+    "efficiency": 0.06535714285714286,
+    "achieved_fpp": 0.00011022376444773301,
+    "analysis_threshold": 5.606383800506592,
+    "analysis_efficiency": 0.06535714285714286,
+    "analysis_achieved_fpp": 0.00011054269895134335,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "1e-05": {
+    "threshold": 6.645967483520508,
+    "calibration_pairs_at_or_above": 28,
+    "efficiency": 0.0275,
+    "achieved_fpp": 1.1035133824917716e-05,
+    "analysis_threshold": 6.6362833976745605,
+    "analysis_efficiency": 0.0275,
+    "analysis_achieved_fpp": 1.116270762636185e-05,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   }
+  }
+ },
+ "work_v3_O4/pi_s44": {
+  "calibration_pairs": 2878800,
+  "evaluation_pairs": 15677200,
+  "evaluation_lensed_pairs": 2800,
+  "operating_points": {
+   "0.01": {
+    "threshold": 3.0637238025665283,
+    "calibration_pairs_at_or_above": 28788,
+    "efficiency": 0.4392857142857143,
+    "achieved_fpp": 0.010736419768836271,
+    "analysis_threshold": 3.0637238025665283,
+    "analysis_efficiency": 0.4392857142857143,
+    "analysis_achieved_fpp": 0.010736419768836271,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 4.306250095367432,
+    "calibration_pairs_at_or_above": 2878,
+    "efficiency": 0.19892857142857143,
+    "achieved_fpp": 0.0011349603245477508,
+    "analysis_threshold": 4.306097030639648,
+    "analysis_efficiency": 0.19892857142857143,
+    "analysis_achieved_fpp": 0.0011353430459520833,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 5.358270168304443,
+    "calibration_pairs_at_or_above": 287,
+    "efficiency": 0.08678571428571429,
+    "achieved_fpp": 0.00013446278672211875,
+    "analysis_threshold": 5.356087684631348,
+    "analysis_efficiency": 0.08678571428571429,
+    "analysis_achieved_fpp": 0.00013541959023294977,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "1e-05": {
+    "threshold": 6.491637229919434,
+    "calibration_pairs_at_or_above": 28,
+    "efficiency": 0.037142857142857144,
+    "achieved_fpp": 1.6584594187737606e-05,
+    "analysis_threshold": 6.491418838500977,
+    "analysis_efficiency": 0.037142857142857144,
+    "analysis_achieved_fpp": 1.6584594187737606e-05,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   }
+  }
+ },
+ "work_v3_O4/pi_s45": {
+  "calibration_pairs": 2878800,
+  "evaluation_pairs": 15677200,
+  "evaluation_lensed_pairs": 2800,
+  "operating_points": {
+   "0.01": {
+    "threshold": 2.9845800399780273,
+    "calibration_pairs_at_or_above": 28788,
+    "efficiency": 0.44642857142857145,
+    "achieved_fpp": 0.01072276937208175,
+    "analysis_threshold": 2.9845800399780273,
+    "analysis_efficiency": 0.44642857142857145,
+    "analysis_achieved_fpp": 0.01072276937208175,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.001": {
+    "threshold": 4.231979846954346,
+    "calibration_pairs_at_or_above": 2878,
+    "efficiency": 0.1992857142857143,
+    "achieved_fpp": 0.0010977087745260633,
+    "analysis_threshold": 4.2319488525390625,
+    "analysis_efficiency": 0.1992857142857143,
+    "analysis_achieved_fpp": 0.0010978363483275075,
+    "lensed_pairs_between_the_thresholds": 0,
+    "efficiency_difference_points": 0.0
+   },
+   "0.0001": {
+    "threshold": 5.2617645263671875,
+    "calibration_pairs_at_or_above": 287,
+    "efficiency": 0.07928571428571428,
+    "achieved_fpp": 0.00011564565100910877,
+    "analysis_threshold": 5.2601094245910645,
+    "analysis_efficiency": 0.07964285714285714,
+    "analysis_achieved_fpp": 0.00011628352001632945,
+    "lensed_pairs_between_the_thresholds": 1,
+    "efficiency_difference_points": 0.03571428571428614
+   },
+   "1e-05": {
+    "threshold": 6.4627227783203125,
+    "calibration_pairs_at_or_above": 28,
+    "efficiency": 0.025357142857142856,
+    "achieved_fpp": 1.1098920725639783e-05,
+    "analysis_threshold": 6.440191268920898,
+    "analysis_efficiency": 0.025714285714285714,
+    "analysis_achieved_fpp": 1.1481642129972188e-05,
+    "lensed_pairs_between_the_thresholds": 1,
+    "efficiency_difference_points": 0.035714285714285796
+   }
+  }
+ },
+ "largest_efficiency_difference_points": 0.05714285714285838
+}
