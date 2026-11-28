@@ -370,6 +370,37 @@ def population(res: Path):
                 put(f"{k}factor{q}", f"{L['amplitude_factor_10_50_90'][i]:.2f}", src, name + ".lensed.amplitude_factor_10_50_90")
 
 
+def sign_correction(res: Path):
+    """Efficiencies before and after the correction of the type-II sign (export_results.py, Addendum 16)."""
+    changes = []
+    for name in ("ET", "O4"):
+        sub = SETS[name][0]
+        j = load(res / sub / "sign_correction_effect.json")
+        if j is None:
+            continue
+        src = f"{sub}/sign_correction_effect.json"
+        for tag, rows in j.items():
+            td = "td" if tag.endswith("_tdc") else ""
+            base = tag[:-4] if td else tag
+            if base not in TAGS:
+                continue
+            for n, f in FPP.items():
+                if f not in rows:
+                    continue
+                assert rows[f]["threshold_unchanged"], (name, tag, f)
+                b, a = rows[f]["efficiency_before"], rows[f]["efficiency_after"]
+                changes.append(100 * (a - b))
+                if n == "3":
+                    put(f"sign.{name}.{TAGS[base]}.{td}before3", pct(b), src, f"{tag}[{f}].efficiency_before")
+                    put(f"sign.{name}.{TAGS[base]}.{td}after3", pct(a), src, f"{tag}[{f}].efficiency_after")
+    if changes:
+        put("sign.maxabs", f"{max(abs(c) for c in changes):.1f}", "ET3/ and O4/sign_correction_effect.json",
+            "largest |efficiency_after - efficiency_before| over the networks and operating points, percentage points")
+        put("sign.n", len(changes), "ET3/ and O4/sign_correction_effect.json", "number of comparisons")
+        put("sign.mean", f"{sum(changes) / len(changes):+.1f}".replace("-", "$-$").replace("+", "$+$"), "ET3/ and O4/sign_correction_effect.json",
+            "mean of efficiency_after - efficiency_before, percentage points")
+
+
 def checks(res: Path):
     """Earth-rotation check (checks/antenna_rotation_check.py); quantiles are 5 %, 50 %, 95 %, 99 %, max."""
     for cfg in ("ET", "O4"):
@@ -920,7 +951,7 @@ def main():
     global STAGED_CSV
     STAGED_CSV = a.staged_csv
     a.out.mkdir(parents=True, exist_ok=True)
-    for f in (allpairs, manifests, population, checks, selection, background, mass_conditional, training, staged):
+    for f in (allpairs, manifests, population, checks, sign_correction, selection, background, mass_conditional, training, staged):
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
