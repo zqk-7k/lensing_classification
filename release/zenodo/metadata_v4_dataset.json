@@ -1,0 +1,60 @@
+{
+ "title": "Simulated strain of lensed and unlensed binary black holes at O4 and Einstein Telescope sensitivity for lensed-pair identification",
+ "upload_type": "dataset",
+ "version": "4.0.0",
+ "license": "cc-by-4.0",
+ "creators": [
+  {
+   "name": "Zhang, Fan",
+   "orcid": "0009-0004-3509-7495",
+   "affiliation": "Zhejiang University"
+  },
+  {
+   "name": "Zhang, Qikai",
+   "orcid": "0009-0008-7902-8191",
+   "affiliation": "Zhejiang University"
+  },
+  {
+   "name": "Yang, Qiyuan",
+   "orcid": "0009-0007-6444-2026",
+   "affiliation": "Wuhan University"
+  },
+  {
+   "name": "Huang, Jiaqing",
+   "orcid": "0009-0009-2516-8866",
+   "affiliation": "Jiangsu Sungo Intelligent Technology Research Center Co., Ltd."
+  },
+  {
+   "name": "Yuan, Yong",
+   "orcid": "0009-0002-9540-9230",
+   "affiliation": "Institute of Mechanics, Chinese Academy of Sciences"
+  },
+  {
+   "name": "Fan, Xilong",
+   "orcid": "0000-0002-8174-0128",
+   "affiliation": "Wuhan University"
+  }
+ ],
+ "keywords": [
+  "gravitational-wave lensing",
+  "strong lensing",
+  "simulation",
+  "Einstein Telescope",
+  "O4",
+  "binary black holes"
+ ],
+ "description": "<p>Strain catalogs of the PI-ResNet study of strongly lensed gravitational-wave pairs, version 4.0.0. <b>This version corrects the sign of the type-II lensed images</b>, which was reversed in v3.0.0 (the Morse phase factor had been applied with the sign of the other Fourier convention); each corrected directory holds a record type2_sign_correction.json. It also adds the Einstein Telescope development catalog with each image at its own arrival time and the two elliptical-NFW sets, and corrects the description of the population.</p><p>Populations are drawn with ler 1.0.2 with its default models: primary mass from the broken power law with two peaks of the GWTC-4.0 population analysis, merger-rate density of Ng et al. (2021) to z = 10, elliptical power-law galaxy lenses with external shear drawn in proportion to their lensing cross-section. Detection: observed network S/N above 8 from 20 Hz (non-spinning IMRPhenomD), two detected images for a lensed system; the parameters recorded by ler are in v4_ler_params_ET.json and v4_ler_params_O4.json. Signals: IMRPhenomXPHM with spins drawn by the generator, injected into every detector of each configuration: ET = three ET-D interferometers from 5 Hz; O4 = LIGO Hanford and Livingston (O4 high) and Virgo, from 20 Hz. One pair per lensed system (its two most magnified detected images); pairs closer than 128 s and systems above 800 solar masses (detector frame) are excluded.</p><p>Each event is stored as two whitened streams: stream A (2048 Hz, 4608 samples around a 2 s window) and stream B (below 64 Hz, 128 Hz, 8224 samples around a 64 s window), as float16 noiseless signals (sig_*) for every event; the evaluation catalogs also store the fixed noisy inputs (data_*). Parameters of the events, lenses and images are in pair_meta.csv / event_meta.csv; generation settings in the generation_meta JSON files. Development catalogs: v4_ET_development_*, v4_O4_development_* (directories SIS_data_0222, where the SIS label holds the galaxy-lens family, and Unlensed_data_0222). Evaluation catalogs: v4_ET_evaluation_*, v4_O4_evaluation_* (directories *_data_0228). v4_ET_evaluation_NFW is the elliptical-NFW set on the sources of the ET evaluation catalog, and v4_ET_evaluation_NFW_snr_matched the same with amplitudes scaled to the S/N of the galaxy pairs. Each .tar unpacks to one directory of .npy and .csv files; SHA256SUMS lists the checksums.</p><p>Code and trained networks: the companion software record (concept doi:10.5281/zenodo.21311077).</p>",
+ "related_identifiers": [
+  {
+   "identifier": "https://github.com/zqk-7k/lensing_classification",
+   "relation": "isSupplementTo",
+   "resource_type": "software"
+  },
+  {
+   "identifier": "10.5281/zenodo.21311077",
+   "relation": "isSupplementTo",
+   "resource_type": "software"
+  }
+ ],
+ "notes": "Associated with the manuscript \"A Physically Characterized Time-Domain Ranking Statistic for Pairwise Identification of Strongly Lensed Gravitational-Wave Candidates\"."
+}
