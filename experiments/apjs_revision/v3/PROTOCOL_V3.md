@@ -548,3 +548,25 @@ exploratory. None had been run on scores of the corrected catalogs when this was
 - **Timings**: `bench_v3.py --precision fp32` on the GPU, since the scores are computed in fp32 and
   the GPU timings of 2026-11-08 were taken under bf16 autocast; the outputs of
   `checks/antenna_rotation_check.py` of 2026-11-26 are added to `results_uu/checks/`.
+
+## Addendum 18, 2026-11-28 (more training seeds of two comparison networks at ET; before any of these runs was trained)
+
+What has been seen: the results on the corrected catalogs of every network trained so far, that is,
+at ET `pi` (seeds 42 to 45), `pi3A`, `v2info`, `early`, `cqt` (seeds 42 and 43), `pi_sp`, `pi_un`, and
+at O4 all eight networks; not yet `pi_x2` and `early_s43`, which are still training.
+
+At ET the four PI-ResNet trainings recover 32.8 to 42.0 % of the lensed pairs at P_f = 1e-3 (mean
+38.6 %), early fusion (one training) 32.1 % and the stream-A-only network (one training) 32.6 %. The
+spread between the PI-ResNet seeds is as large as the two differences that the paper interprets (the
+pairwise layer against early fusion; the 64 s stream), so a single training of each comparison
+network cannot support them. At O4 the seeds agree (17.5 to 19.9 %) and early fusion is far below
+(7.8 %); nothing is added there beyond `early_s43` (Addendum 16).
+
+Added at ET, unchanged recipe, on `data_v3_ET3`: early fusion with seeds 44 and 45 (`early_s44`,
+`early_s45`) and the stream-A-only network with seeds 43, 44 and 45 (`pi3A_s43`, `pi3A_s44`,
+`pi3A_s45`), so that PI-ResNet, early fusion and the stream-A-only network each have four trainings.
+Reported for each: every training, the mean and the range, on the enlarged-calibration manifests
+(early fusion) or on all pairs (stream A only), as for the other networks. The comparison between
+networks is then made between the four trainings of each and not between single networks; the
+paired differences of seed 42 stay in the result files. Whatever the additional trainings show is
+reported.

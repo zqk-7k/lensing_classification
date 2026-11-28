@@ -31,6 +31,7 @@ SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw
         "ETfirst": ("ET", "uu")}   # ETfirst: the ET networks trained on the first development catalog (data_v3_ET), kept for the record
 
 VALUES: dict[str, dict] = {}
+STAGED_CSV: Path | None = None      # --staged-csv: a table of the cost model other than the one in the repository
 
 
 def put(key, value, source, note=""):
@@ -443,7 +444,7 @@ def training(res: Path):
 
 
 def staged(res: Path):
-    p = HERE / "cost_model" / "staged_search_fixed_efficiency.csv"
+    p = STAGED_CSV or HERE / "cost_model" / "staged_search_fixed_efficiency.csv"
     inp = json.loads((HERE / "cost_model" / "cost_model_inputs.json").read_text())["staged_search"]
     src0 = "cost_model/cost_model_inputs.json"
     put("cost.poeff", f"{100 * inp['po2_efficiency']:.0f}", src0, "staged_search.po2_efficiency")
@@ -456,8 +457,9 @@ def staged(res: Path):
     put("cost.pehigh", f"{inp['pe_cost_sensitivity_factor'] * inp['pe_per_event_s'] / 3600:g}", src0, "pe_cost_sensitivity_factor x pe_per_event_s / 3600")
     # the measurements behind these two inputs, and the other timings quoted in the text
     cpu = json.loads((res / "bench" / "bench_cpu_1thread.json").read_text())
-    gpu = json.loads((res / "bench" / "bench_gpu0_RTX5000Ada.json").read_text())
-    sc, sg = "bench/bench_cpu_1thread.json", "bench/bench_gpu0_RTX5000Ada.json"
+    gpu = json.loads((res / "bench" / "bench_gpu_fp32_RTX5000Ada.json").read_text())      # fp32, as the scores; the bf16 timings are kept next to it
+    sc, sg = "bench/bench_cpu_1thread.json", "bench/bench_gpu_fp32_RTX5000Ada.json"
+    assert gpu["precision"] == "fp32"
     assert cpu["threads"] == 1 and abs(cpu["pi_s_per_event_encoding"] / inp["pi_resnet_event_cpu_s"] - 1) < 1e-3 \
         and abs(cpu["pi_s_per_pair_head"] / inp["pi_resnet_pair_cpu_s"] - 1) < 1e-3, "cost-model inputs differ from the benchmark"
     n, pairs, year = 1e5, 1e5 * (1e5 - 1) / 2, 365.25 * 86400
@@ -747,7 +749,10 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--summary", type=Path, default=None, help="also write the main results as a Markdown file")
     ap.add_argument("--strict", action="store_true", help="stop when a network or a table cell that the manuscript needs is missing")
+    ap.add_argument("--staged-csv", type=Path, default=None, help="output of cost_model/staged_search_fixed_efficiency.py (default: the file in the repository)")
     a = ap.parse_args()
+    global STAGED_CSV
+    STAGED_CSV = a.staged_csv
     a.out.mkdir(parents=True, exist_ok=True)
     for f in (allpairs, manifests, population, checks, selection, background, training, staged):
         f(a.results)

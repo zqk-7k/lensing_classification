@@ -1,5 +1,5 @@
 {
- "note": "host of bench_cpu_1thread.json and bench_gpu0_RTX5000Ada.json (2026-11-08), read from lscpu and nvidia-smi on 2026-11-27",
+ "note": "host of bench_cpu_1thread.json and bench_gpu0_RTX5000Ada.json (2026-11-08; the GPU file under bf16 autocast), read from lscpu and nvidia-smi on 2026-11-27. bench_gpu_fp32_RTX5000Ada.json (2026-11-28) is the GPU timing in fp32, the precision of the scores, and records its host itself.",
  "cpu_model": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
  "gpu_name": "NVIDIA RTX 5000 Ada Generation"
 }

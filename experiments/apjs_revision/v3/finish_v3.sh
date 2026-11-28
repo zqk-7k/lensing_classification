@@ -25,7 +25,7 @@ REV=/root/autodl-tmp/apjs_rev; L=$REV/logs
 export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
 case $CFG in
   ET3) D=$REV/data_v3_ET2; W=$REV/work_v3_ET3; WM=$REV/work_v3_ET2
-       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early early:43:early_s43 cqt:42:cqt cqt:43:cqt_s43 pi_sp:42:pi_sp pi_un:42:pi_un pi_x2:42:pi_x2" ;;
+       MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early early:43:early_s43 early:44:early_s44 early:45:early_s45 pi3A:43:pi3A_s43 pi3A:44:pi3A_s44 pi3A:45:pi3A_s45 cqt:42:cqt cqt:43:cqt_s43 pi_sp:42:pi_sp pi_un:42:pi_un pi_x2:42:pi_x2" ;;
   O4)  D=$REV/data_v3_O4; W=$REV/work_v3_O4; WM=$W
        MODELS="pi:42:pi pi:43:pi_s43 pi:44:pi_s44 pi:45:pi_s45 pi3A:42:pi3A v2info:42:v2info early:42:early early:43:early_s43 cqt:42:cqt" ;;
   *) echo "unknown configuration $CFG"; exit 2 ;;

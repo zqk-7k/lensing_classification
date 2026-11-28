@@ -128,7 +128,7 @@ def fig_population(meta: Path, out: Path):
                         xn = np.minimum(n.snr_net_1, n.snr_net_2) if c == 0 else np.maximum(n.snr_net_1, n.snr_net_2)
                         hist(ax, xn, snr_bins, f"lensed, elliptical NFW ({name})", ORANGE, ls=ls, panel=panel, cfg=cfg)
             ax.set_xscale("log"); ax.set_xlabel(xlabel)
-            plain_log_axis(ax.xaxis, [5, 20, 100, 500] if cfg == "ET" else [5, 10, 20, 50])
+            plain_log_axis(ax.xaxis, [10, 100, 1000] if cfg == "ET" else [5, 10, 20, 50])
         ax = axes[r, 2]
         dbins = np.logspace(-3, np.log10(365), 41)
         hist(ax, np.abs(pm.delay_s) / 86400, dbins, "lensed, galaxy lenses", BLUE, panel="time delay", cfg=cfg)
@@ -136,13 +136,13 @@ def fig_population(meta: Path, out: Path):
             hist(ax, np.abs(pd.read_csv(nfw["as generated"]).delay_s) / 86400, dbins, "lensed, elliptical NFW", ORANGE, ls=(0, (4, 1.5)),
                  panel="time delay", cfg=cfg)
         ax.set_xscale("log"); ax.set_xlabel("time delay [days]")
-        plain_log_axis(ax.xaxis, [0.01, 0.1, 1, 10, 100])
+        plain_log_axis(ax.xaxis, [0.01, 1, 100])
         ax = axes[r, 3]
         mbins = np.logspace(np.log10(15), np.log10(800), 41)
         hist(ax, um.mass_1 + um.mass_2, mbins, "unlensed events", MUTED, lw=1.0, panel="total mass", cfg=cfg)
         hist(ax, pm.mass_1 + pm.mass_2, mbins, "lensed, galaxy lenses", BLUE, panel="total mass", cfg=cfg)
         ax.set_xscale("log"); ax.set_xlabel(r"total mass [$M_\odot$]")
-        plain_log_axis(ax.xaxis, [20, 50, 100, 200, 500])
+        plain_log_axis(ax.xaxis, [20, 100, 500])
         for c in range(4):
             axes[r, c].set_ylim(0, None); axes[r, c].tick_params(axis="y", labelsize=6)
         axes[r, 0].set_ylabel("fraction per bin")
@@ -161,7 +161,7 @@ def fig_example(res: Path, out: Path):
         print("fig_example: example_pair.npz missing, skipped"); return
     z = np.load(p)
     info = json.loads(str(z["info"]))
-    fig, axes = plt.subplots(2, 2, figsize=(TXT, 2.9), gridspec_kw=dict(width_ratios=[1, 1.25]), sharey="row")
+    fig, axes = plt.subplots(2, 2, figsize=(TXT, 3.1), gridspec_kw=dict(width_ratios=[1, 1.25]), sharey="row")
     types = {1: "I", 2: "II", 3: "III"}
     rows = []
     for i in (1, 2):
@@ -173,15 +173,18 @@ def fig_example(res: Path, out: Path):
             ax.plot(t, sig, color=BLUE, lw=0.75, label="whitened signal")
             ax.set_xlim(t[0], t[-1])
             rows.append(pd.DataFrame({"image": i, "stream": s, "time_from_merger_s": t, "whitened_data": y, "whitened_signal": sig}))
-        axes[i - 1, 0].set_ylabel(f"image {i}, type {types[info['types'][i - 1]]}\nS/N {info['snr_detector'][i - 1]:.0f}")
+        axes[i - 1, 0].set_ylabel("whitened strain")
+        axes[i - 1, 0].text(0.015, 0.95, f"image {i}, type {types[info['types'][i - 1]]}", transform=axes[i - 1, 0].transAxes,
+                            ha="left", va="top", fontsize=7, color=INK)
     panel_label(axes[0, 0], "stream A: 2 s at 2048 Hz, 5–1024 Hz")
     panel_label(axes[0, 1], "stream B: 64 s at 128 Hz, below 64 Hz")
     for ax in axes[1]:
         ax.set_xlabel("time from merger [s]")
     for ax in axes[0]:
         ax.tick_params(labelbottom=False)
-    axes[1, 1].legend(loc="lower left", ncol=2, fontsize=6.5, handlelength=1.6)
-    fig.tight_layout(h_pad=0.9, w_pad=0.8)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper right", ncol=2, fontsize=7, handlelength=1.8, bbox_to_anchor=(0.995, 1.0))
+    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.9, w_pad=0.8)
     save(fig, out, "fig_example")
     pd.concat(rows).to_csv(out / "fig_example.csv", index=False, float_format="%.5g")
     (out / "fig_example.json").write_text(json.dumps(info, indent=1))
@@ -246,7 +249,7 @@ def fig_roc(res: Path, out: Path):
                       handlelength=3.4, title="Shaded: 95% interval", title_fontsize=7, bbox_to_anchor=(0.02, 0.5))
     for ax in (axes[1, 0], axes[1, 1], axes[0, 2]):
         ax.set_xlabel(r"false-positive probability $P_f$")
-        ax.xaxis.set_major_locator(FixedLocator([1e-5, 1e-4, 1e-3, 1e-2, 1e-1]))
+        ax.xaxis.set_major_locator(FixedLocator([1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1]))
     axes[0, 2].tick_params(labelbottom=True)
     for ax in axes[:, 0]:
         ax.set_ylabel("efficiency [%]")
@@ -259,53 +262,56 @@ def fig_roc(res: Path, out: Path):
 def fig_selection(res: Path, out: Path):
     if not all((res / d / "pi_selection.csv").exists() for d, _ in CONFIGS.values()):
         print("fig_selection: selection files missing, skipped"); return
-    fig, axes = plt.subplots(2, 3, figsize=(TXT, 4.3), sharey=True)
+    fig, axes = plt.subplots(2, 4, figsize=(TXT, 4.5), sharey=True)
     rows = []
+    quart = ["lowest quarter", "second quarter", "third quarter", "highest quarter"]
     for r, (cfg, (d, _)) in enumerate(CONFIGS.items()):
         s = pd.read_csv(res / d / "pi_selection.csv")
         s = s[s.target_fpp == 0.001]
-        for c, var in enumerate(("rho_min", "delay_days")):
-            ax = axes[r, 0 if var == "rho_min" else 2]
+        for var, c in (("rho_min", 0), ("delay_days", 2)):
+            ax = axes[r, c]
             for stat, label, ls, mfc in (("logit", "network alone", "-", BLUE), ("logit_td", "with the time delay", (0, (4, 1.5)), "white")):
                 g = s[(s.kind == "1d") & (s.variable == var) & (s.statistic == stat)].sort_values("x_median")
                 if not len(g):
                     continue
                 ax.errorbar(g.x_median, 100 * g.efficiency, yerr=errors(g),
-                            color=BLUE, ls=ls, lw=1.2, marker="o", ms=3.6, mfc=mfc, mec=BLUE, mew=0.9, elinewidth=0.7, capsize=1.5, label=label)
+                            color=BLUE, ls=ls, lw=1.2, marker="o", ms=3.4, mfc=mfc, mec=BLUE, mew=0.9, elinewidth=0.7, capsize=1.5, label=label)
                 rows.append(g.assign(configuration=cfg, panel=var))
             ax.set_xscale("log")
-        ax = axes[r, 1]
+        ax = axes[r, 1]                                    # total mass, in the quarters of the fainter-image S/N
         g2 = s[(s.kind == "2d") & (s.variable == "rho_min x mtot_det") & (s.statistic == "logit")]
-        edges = sorted(g2.x_lo.unique())
-        ends, xmax = [], 0.0
-        for k, lo in enumerate(edges):
+        for k, lo in enumerate(sorted(g2.x_lo.unique())):
             g = g2[g2.x_lo == lo].sort_values("y_lo")
-            hi = g.x_hi.iloc[0]
             mid = np.sqrt(np.clip(g.y_lo, g.y_hi.min() / 1.6, None) * np.clip(g.y_hi, None, g.y_lo.max() * 1.6))
-            lab = (f"S/N below {hi:.0f}" if not np.isfinite(lo) else f"S/N above {lo:.0f}" if not np.isfinite(hi) else f"S/N {lo:.0f}–{hi:.0f}")
-            ax.errorbar(mid, 100 * g.efficiency, yerr=errors(g),
-                        color=BLUE_RAMP[k], lw=1.1, marker="osD^"[k], ms=3.4, mec="white", mew=0.4, elinewidth=0.6, capsize=1.2, label=lab)
-            ends.append((100 * g.efficiency.iloc[-1], lab.replace("S/N ", "")))
-            xmax = max(xmax, float(mid.iloc[-1]))
-            rows.append(g.assign(configuration=cfg, panel="mtot_det in bins of rho_min", x_median=mid))
+            ax.errorbar(mid, 100 * g.efficiency, yerr=errors(g), color=BLUE_RAMP[k], lw=1.1, marker="osD^"[k], ms=3.2, mec="white", mew=0.4,
+                        elinewidth=0.6, capsize=1.2, label=quart[k])
+            rows.append(g.assign(configuration=cfg, panel="mtot_det in quarters of rho_min", x_median=mid))
         ax.set_xscale("log")
-        ypos = spread([e for e, _ in ends], 7.0)
-        for y, (_, lab) in zip(ypos, ends):   # direct labels at the right end of each line
-            ax.text(xmax * 1.12, y, lab, fontsize=6.2, va="center", ha="left", color=INK)
-        ax.text(xmax * 1.12, max(ypos) + 8.5, "fainter-image S/N", fontsize=6.2, va="center", ha="left", color=MUTED)
-        ax.set_xlim(None, xmax * 2.3)
+        ax = axes[r, 3]                                    # distance of the delay from a whole number of sidereal days, two halves of S/N
+        g2 = s[(s.kind == "2d") & (s.variable == "rho_half x sidereal_offset") & (s.statistic == "logit")]
+        for k, lo in enumerate(sorted(g2.x_lo.unique())):
+            g = g2[g2.x_lo == lo].sort_values("y_lo")
+            mid = 0.5 * (g.y_lo + g.y_hi)
+            ax.errorbar(mid + (k - 0.5) * 0.008, 100 * g.efficiency, yerr=errors(g), color=(BLUE_RAMP[0], BLUE_RAMP[3])[k], lw=1.1, marker="oD"[k], ms=3.2,
+                        mec="white", mew=0.4, elinewidth=0.6, capsize=1.2, label=("fainter half", "louder half")[k])
+            rows.append(g.assign(configuration=cfg, panel="sidereal_offset in halves of rho_min", x_median=mid))
+        ax.set_xlim(-0.02, 0.52)
         plain_log_axis(axes[r, 0].xaxis, [10, 20, 50, 100] if cfg == "ET" else [7, 10, 15, 20])
-        plain_log_axis(axes[r, 1].xaxis, [30, 50, 100, 200])
-        plain_log_axis(axes[r, 2].xaxis, [0.01, 0.1, 1, 10, 100])
+        plain_log_axis(axes[r, 1].xaxis, [30, 100, 300])
+        plain_log_axis(axes[r, 2].xaxis, [0.01, 1, 100])
         axes[r, 0].set_ylabel("efficiency at $P_f=10^{-3}$ [%]")
         panel_label(axes[r, 0], "ET" if cfg == "ET" else "O4")
         for ax in axes[r]:
             ax.set_ylim(0, 100); ax.grid(True, axis="y", color=GRID, lw=0.5); ax.set_axisbelow(True)
-    axes[1, 0].set_xlabel("network S/N of the fainter image")
-    axes[1, 1].set_xlabel(r"detector-frame total mass [$M_\odot$]")
-    axes[1, 2].set_xlabel("time delay [days]")
-    axes[0, 0].legend(fontsize=6.6, loc="lower right", handlelength=2.6)
-    fig.tight_layout(h_pad=1.0, w_pad=0.7)
+        axes[r, 0].set_xlabel("S/N of the fainter image")
+        axes[r, 1].set_xlabel(r"total mass [$M_\odot$]")
+        axes[r, 2].set_xlabel("time delay [days]")
+        axes[r, 3].set_xlabel("offset from whole\nsidereal days [days]")
+    for c, (title, ncol) in ((0, ("", 1)), (1, ("S/N of the fainter image:", 2)), (3, ("S/N (delays above one day):", 1))):
+        h, l = axes[0, c].get_legend_handles_labels()
+        axes[0, c].legend(h, l, loc="lower center", bbox_to_anchor=(0.5 if c != 0 else 1.1, 1.13), ncol=ncol, fontsize=6.3, handlelength=2.2,
+                          columnspacing=1.0, title=title or None, title_fontsize=6.3, borderaxespad=0.0)
+    fig.tight_layout(rect=(0, 0, 1, 1), h_pad=1.0, w_pad=0.6)
     save(fig, out, "fig_selection")
     keep = ["configuration", "panel", "x_lo", "x_hi", "y_lo", "y_hi", "x_median", "statistic", "target_fpp", "n", "detected", "efficiency", "ci_low", "ci_high"]
     pd.concat(rows)[keep].to_csv(out / "fig_selection.csv", index=False, float_format="%.6g")
@@ -323,13 +329,20 @@ def fig_background(res: Path, out: Path):
         hi = np.where(np.isfinite(b.x_hi), b.x_hi, 2 * b.x_lo)
         x = np.sqrt(np.where(b.x_lo > 0, b.x_lo, hi / 4) * hi)       # geometric centre of each bin (first bin: half its upper edge)
         for f, color, marker in (("0.01", BLUE_RAMP[1], "o"), ("0.001", BLUE_RAMP[3], "s")):
-            frac = (b[f"above_{f}"] / b.pairs).to_numpy()
-            ax.plot(x[frac > 0], frac[frac > 0], color=color, marker=marker, ms=3.6, lw=1.1, mec="white", mew=0.4,
-                    label=f"$P_f=10^{{{int(np.log10(float(f)))}}}$")
+            k, n = b[f"above_{f}"].to_numpy(float), b.pairs.to_numpy(float)
+            frac = k / n
+            z = 1.959963984540054                                  # Wilson 95 % interval of each fraction
+            centre, half = (frac + z * z / (2 * n)) / (1 + z * z / n), z * np.sqrt(frac * (1 - frac) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+            lo, hi = np.clip(centre - half, 0, None), centre + half
+            m = k > 0
+            ax.errorbar(x[m], frac[m], yerr=[np.clip(frac[m] - lo[m], 0, None), hi[m] - frac[m]], color=color, marker=marker, ms=3.4, lw=1.1,
+                        mec="white", mew=0.4, elinewidth=0.6, capsize=1.2, label=f"$P_f=10^{{{int(np.log10(float(f)))}}}$")
+            if (~m).any():                                         # no pair above the threshold: upper limit
+                ax.plot(x[~m], hi[~m], color=color, marker="v", ms=3.6, ls="none", mfc="white", mew=0.8)
             ax.axhline(float(f), color=color, lw=0.6, ls=(0, (1, 1.5)))
             rows.append(pd.DataFrame({"configuration": cfg, "target_fpp": float(f), "dlnmc_lo": b.x_lo, "dlnmc_hi": b.x_hi,
-                                      "pairs": b.pairs, "pairs_above": b[f"above_{f}"], "fraction_above": frac}))
-        ax.set_yscale("log"); ax.set_ylim(3e-7, 1); ax.set_xscale("log"); ax.set_xlim(0.006, 3.5)
+                                      "pairs": b.pairs, "pairs_above": b[f"above_{f}"], "fraction_above": frac, "ci_low": lo, "ci_high": hi}))
+        ax.set_yscale("log"); ax.set_ylim(1e-7, 1); ax.set_xscale("log"); ax.set_xlim(0.006, 3.5)
         plain_log_axis(ax.xaxis, [0.01, 0.1, 1])
         ax.grid(True, axis="y", color=GRID, lw=0.5); ax.set_axisbelow(True)
         panel_label(ax, cfg)
@@ -352,7 +365,8 @@ def fig_training(res: Path, out: Path):
             if not p.exists():
                 continue
             h = pd.read_csv(p); drawn = True
-            ax.plot(h.step / 1000, 1 - h.val_auc, color=BLUE, lw=0.9, alpha=0.95, label="seeds 42–45" if k == 0 else None)
+            ax.plot(h.step / 1000, 1 - h.val_auc, color=BLUE_RAMP[k], lw=0.9, ls=("-", (0, (5, 1.5)), (0, (3, 1, 1, 1)), (0, (1, 1)))[k],
+                    label=f"seed {seed}")
             rows.append(h.assign(configuration=cfg, run=f"pi_seed{seed}")[["configuration", "run", "step", "train_loss", "val_loss", "val_auc"]])
         p = res / d / "training" / "pi_x2_seed42_history.csv"
         if p.exists():

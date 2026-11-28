@@ -1,0 +1,23 @@
+{
+ "device": "cuda:0",
+ "threads": 1,
+ "batch": 512,
+ "precision": "fp32",
+ "gpu_name": "NVIDIA RTX 5000 Ada Generation",
+ "cpu_model": "Intel(R) Xeon(R) Silver 4314 CPU @ 2.40GHz",
+ "repeat": 5,
+ "pi_s_per_event_encoding": 0.0006604253658224479,
+ "pi_s_per_pair_head": 1.308280090484004e-07,
+ "pi_s_per_pair_full": 0.0013432477793003273,
+ "pi_parameters": 41283457,
+ "early_s_per_pair_full": 0.0007124236414938423,
+ "early_parameters": 40505665,
+ "cqt_s_per_pair_full": 0.00037771961415273837,
+ "cqt_parameters": 5763140,
+ "pi_catalogue_s_N200": 0.13468855054455275,
+ "pi_catalogue_s_per_pair_N200": 6.768268871585565e-06,
+ "pi_catalogue_s_N1000": 0.7257739563421239,
+ "pi_catalogue_s_per_pair_N1000": 1.4530009135978457e-06,
+ "pi_catalogue_s_N100000": 720.1760404237945,
+ "pi_catalogue_s_per_pair_N100000": 1.440366484512434e-07
+}
