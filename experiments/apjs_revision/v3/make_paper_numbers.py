@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import re
 from pathlib import Path
 
@@ -347,6 +348,20 @@ def population(res: Path):
         for m in ("3", "5"):
             put(f"{k}nimg{m}", f"{100 * n.get(m, 0) / sum(n.values()):.0f}", src, name + f".lensed.n_images[{m}] / systems")
         put(k + "typeIII", pct(L["halo"]["pairs_with_a_type_III_image_fraction"]), src, name + ".lensed.halo.pairs_with_a_type_III_image_fraction")
+        if "halo" in L and short == "NFW":
+            put("pop.NFW.m200med", sci(L["halo"]["m200_msun_5_50_95"][1]), src, name + ".lensed.halo.m200_msun_5_50_95[1]")
+        gm = load(res / "ET3_NFW" / "generation_meta_nfw_v3.json") if short == "NFW" else None
+        if gm is not None:
+            gsrc = "ET3_NFW/generation_meta_nfw_v3.json"
+            rej = gm["lens_draws_rejected_by_cut"]
+            total = sum(rej.values()) + gm["n_accepted"]
+            put("pop.NFW.draws", thousands(total), gsrc, "sum of lens_draws_rejected_by_cut + n_accepted")
+            put("pop.NFW.rejfraction", f"{100 * sum(rej.values()) / total:.0f}", gsrc, "sum of lens_draws_rejected_by_cut / draws, percent")
+            for kk, field in (("rejtheta", "einstein_radius_below_min"), ("rejcrit", "critical_curves_not_resolved"), ("rejshort", "delay_below_min"),
+                              ("rejlong", "delay_above_max"), ("rejsnr", "snr_below_threshold")):
+                put(f"pop.NFW.{kk}", thousands(rej[field]), gsrc, f"lens_draws_rejected_by_cut.{field}")
+            put("pop.NFW.maxtries", gm["max_tries"], gsrc, "max_tries")
+            put("pop.NFW.nsources", thousands(gm["n_sources"]), gsrc, "n_sources")
         if short == "NFW" and "ET" in p:
             put("pop.NFW.snrratio", f"{L['snr_fainter_10_50_90'][1] / p['ET']['evaluation']['lensed']['snr_fainter_10_50_90'][1]:.0f}", src,
                 "ET_NFW.lensed.snr_fainter_10_50_90[1] / ET.evaluation.lensed.snr_fainter_10_50_90[1]")
@@ -599,7 +614,14 @@ def staged(res: Path):
     rows = list(csv.DictReader(p.open()))
     src = "cost_model/staged_search_fixed_efficiency.csv"
     cats = {"O4-like year": "O4", "O5-like year": "O5", "ET year": "ET"}
-    fmt = lambda v: sig(float(v), 2) if float(v) < 100 else f"{float(f'{float(v):.2g}'):,.0f}".replace(",", "{,}")
+    def fmt(v):                                   # two significant figures, with trailing zeros
+        x = float(v)
+        if x >= 100:
+            return f"{float(f'{x:.2g}'):,.0f}".replace(",", "{,}")
+        if x <= 0:
+            return "0"
+        return f"{x:.{max(0, 1 - int(math.floor(math.log10(x))))}f}"
+    ratio = lambda v: fmt(v)
     cell = lambda r: (cats[r["catalog"]], {"0.1": "a", "1.0": "b", "10.0": "c"}[r["po2_cost_per_pair_s"]],
                       {"0.9": "90", "0.95": "95", "0.99": "99"}[r["x_fraction_of_po2_pairs_required"]], r["kept_fraction_rule"][:3])
     groups = {}
@@ -610,8 +632,8 @@ def staged(res: Path):
         k = f"cost.{c}.{cb}.{x}.{rule}."
         for field, name in (("A_over_C_independent_fp", "ACind"), ("A_over_C_correlated_fp", "ACcor")):
             vals = [float(r[field]) for r in g]
-            put(k + name + "seedmin", sig(min(vals), 2), src, f"minimum of {field} over the runs")
-            put(k + name + "seedmax", sig(max(vals), 2), src, f"maximum of {field} over the runs")
+            put(k + name + "seedmin", ratio(min(vals)), src, f"minimum of {field} over the runs")
+            put(k + name + "seedmax", ratio(max(vals)), src, f"maximum of {field} over the runs")
         vals = [100 * float(r["pi_resnet_fpp_at_k"]) for r in g]
         put(k + "pPseedmin", sig(min(vals), 2), src, "minimum of pi_resnet_fpp_at_k over the runs, percent")
         put(k + "pPseedmax", sig(max(vals), 2), src, "maximum of pi_resnet_fpp_at_k over the runs, percent")
@@ -624,17 +646,17 @@ def staged(res: Path):
         put(k + "B", fmt(r["B_cpu_years"]), src, "B_cpu_years")
         put(k + "Cind", fmt(r["C_cpu_years_independent_fp"]), src, "C_cpu_years_independent_fp")
         put(k + "Ccor", fmt(r["C_cpu_years_correlated_fp"]), src, "C_cpu_years_correlated_fp")
-        put(k + "ACind", sig(float(r["A_over_C_independent_fp"]), 2), src, "A_over_C_independent_fp")
-        put(k + "ACcor", sig(float(r["A_over_C_correlated_fp"]), 2), src, "A_over_C_correlated_fp")
+        put(k + "ACind", ratio(r["A_over_C_independent_fp"]), src, "A_over_C_independent_fp")
+        put(k + "ACcor", ratio(r["A_over_C_correlated_fp"]), src, "A_over_C_correlated_fp")
         put(k + "k", f"{100 * float(r['pi_resnet_kept_fraction_k']):.1f}", src, "pi_resnet_kept_fraction_k")
         put(k + "pP", sig(100 * float(r["pi_resnet_fpp_at_k"]), 2), src, "pi_resnet_fpp_at_k, percent")
         put(k + "pB", sci(float(r["B_pi_td_fpp"]), 1), src, "B_pi_td_fpp")
         if "pi_resnet_td_fpp_at_k" in r:
             put(k + "pPtd", sig(100 * float(r["pi_resnet_td_fpp_at_k"]), 2), src, "pi_resnet_td_fpp_at_k, percent")
-            put(k + "ACtdind", sig(float(r["A_over_Ctd_independent_fp"]), 2), src, "A_over_Ctd_independent_fp")
-            put(k + "ACtdcor", sig(float(r["A_over_Ctd_correlated_fp"]), 2), src, "A_over_Ctd_correlated_fp")
-            put(k + "AChighind", sig(float(r["A_over_C_independent_fp_pe_high"]), 2), src, "A_over_C_independent_fp_pe_high")
-            put(k + "AChighcor", sig(float(r["A_over_C_correlated_fp_pe_high"]), 2), src, "A_over_C_correlated_fp_pe_high")
+            put(k + "ACtdind", ratio(r["A_over_Ctd_independent_fp"]), src, "A_over_Ctd_independent_fp")
+            put(k + "ACtdcor", ratio(r["A_over_Ctd_correlated_fp"]), src, "A_over_Ctd_correlated_fp")
+            put(k + "AChighind", ratio(r["A_over_C_independent_fp_pe_high"]), src, "A_over_C_independent_fp_pe_high")
+            put(k + "AChighcor", ratio(r["A_over_C_correlated_fp_pe_high"]), src, "A_over_C_correlated_fp_pe_high")
             A = float(r["A_cpu_years"])
             put(k + "Ape", fmt(r["A_pe_cpu_years"]), src, "A_pe_cpu_years")
             put(k + "Apo", fmt(r["A_po2_cpu_years"]), src, "A_po2_cpu_years")
@@ -682,10 +704,10 @@ NET_ROWS = [("PI-ResNet", "pi"), ("Stream A only", "piA"), ("Reduced input", "re
 
 def table_results():
     """The five networks on the common set of pairs at P_f = 1e-3: AUC and efficiency of seed 42 with its interval, and the mean
-    and range of the efficiency over the trainings; ET, O4 and (seed 42 only) the elliptical NFW set; without and with the time delay."""
+    and range of the efficiency over the trainings; ET and O4; without and with the time delay."""
     lines = []
     for td, head in (("", "Network alone"), ("td", "With the time delay")):
-        lines.append(f"\\multicolumn{{10}}{{c}}{{{head}}} \\\\")
+        lines.append(f"\\multicolumn{{8}}{{c}}{{{head}}} \\\\")
         lines.append("\\hline")
         for label, short in NET_ROWS:
             cells = [v(f"ET.ms.{short}.{td}n")]
@@ -694,15 +716,22 @@ def table_results():
                 n = v(f"{name}.ms.{short}.{td}n", "1")
                 rng = f"{v(f'{name}.ms.{short}.{td}mean3')} ({v(f'{name}.ms.{short}.{td}min3')}--{v(f'{name}.ms.{short}.{td}max3')})" if n != "1" else "\\nodata"
                 cells += [v(f"{name}.m.{short}.{td}auc"), f"{e} {c}" if e != "\\nodata" else e, rng]
-            if td:
-                cells += ["\\nodata", "\\nodata"]
-            else:
-                e, c = v(f"NFWm.m.{short}.eff3"), v(f"NFWm.m.{short}.ci3")
-                cells += [v(f"NFWm.m.{short}.auc"), f"{e} {c}" if e != "\\nodata" else e]
             lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
         if not td:
             lines.append("\\hline")
     return "\n".join(lines) + "\n"
+
+
+def table_nfw():
+    """The networks scored on the elliptical-NFW set with amplitudes scaled to the S/N of the galaxy pairs (seed 42, common set):
+    AUC and efficiency at P_f = 1e-3, next to the efficiency on the galaxy set."""
+    lines = []
+    for label, short in NET_ROWS:
+        if f"NFWm.m.{short}.eff3" not in VALUES:
+            continue
+        lines.append(f"{label} & {v(f'NFWm.m.{short}.auc')} & {v(f'NFWm.m.{short}.eff3')} {v(f'NFWm.m.{short}.ci3')} & "
+                     f"{v(f'ET.m.{short}.eff3')} {v(f'ET.m.{short}.ci3')} \\\\")
+    return "\n".join(lines) + "\n" if lines else None
 
 
 def table_trainings():
@@ -750,17 +779,18 @@ def table_checks():
 
 
 def table_staged():
-    """CPU-years of the three searches (seed 42; guaranteed kept fraction; C from independent to fully correlated false positives)."""
+    """CPU-years of the three searches (seed 42; guaranteed kept fraction; C from independent to fully correlated false positives),
+    and the ratio A/C for x = 0.90, for x = 0.99, and for x = 0.90 with the higher cost of single-event parameter estimation."""
     lines = []
     for c, label in (("O4", "$200$"), ("O5", "$10^{4}$"), ("ET", "$10^{5}$")):
         for cb, cost in (("a", "0.1"), ("b", "1"), ("c", "10")):
             k90, k99 = f"cost.{c}.{cb}.90.gua.", f"cost.{c}.{cb}.99.gua."
-            if k90 + "A" not in VALUES:
+            if k90 + "A" not in VALUES or k90 + "AChighcor" not in VALUES:
                 return None
             rng = lambda lo, hi: lo if lo == hi else f"{lo}--{hi}"
             lines.append(f"{label if cb == 'a' else ''} & {cost} & {v(k90 + 'A')} & {v(k90 + 'B')} & "
                          f"{rng(v(k90 + 'Cind'), v(k90 + 'Ccor'))} & {rng(v(k90 + 'ACcor'), v(k90 + 'ACind'))} & "
-                         f"{rng(v(k99 + 'Cind'), v(k99 + 'Ccor'))} & {rng(v(k99 + 'ACcor'), v(k99 + 'ACind'))} \\\\")
+                         f"{rng(v(k99 + 'ACcor'), v(k99 + 'ACind'))} & {rng(v(k90 + 'AChighcor'), v(k90 + 'AChighind'))} \\\\")
         if c != "ET":
             lines.append("\\hline")
     return "\n".join(lines) + "\n"
@@ -866,10 +896,9 @@ def check_complete(tables: dict):
             problems.append(f"{name}: not four PI-ResNet seeds")
     if v("cost.nseeds", "0") != "4":
         problems.append("staged search: not four PI-ResNet runs")
-    # cells that are empty by design. results: ranges of the two networks trained once at ET (2 x 2), of those trained once at O4
-    # (3 x 2), the NFW columns with the time delay (5 x 2) and the stream-A-only network on the NFW set (2). trainings: CQT-DeiT
-    # has two trainings (2 cells).
-    expected = {"population": 8, "results": 22, "seeds": 0, "trainings": 2, "mass": 0, "checks": 7, "staged": 0}
+    # cells that are empty by design. results: ranges of the network trained once at ET (reduced input: 1 x 2) and of those trained
+    # once at O4 (3 x 2). trainings: CQT-DeiT has two trainings at ET and early fusion two at O4 (2 + 2 cells).
+    expected = {"population": 8, "results": 8, "seeds": 0, "trainings": 4, "nfw": 0, "mass": 0, "checks": 7, "staged": 0}
     for name, n in expected.items():
         if tables.get(name) is None:
             problems.append(f"table {name} was not written")
@@ -895,7 +924,8 @@ def main():
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
-                                        ("trainings", table_trainings), ("mass", table_mass), ("checks", table_checks), ("staged", table_staged))}
+                                        ("trainings", table_trainings), ("nfw", table_nfw), ("mass", table_mass), ("checks", table_checks),
+                                        ("staged", table_staged))}
     if a.strict:
         check_complete(tables)
     (a.out / "numbers.tex").write_text("".join(f"\\setval{{{k}}}{{{x['value']}}}\n" for k, x in sorted(VALUES.items())))

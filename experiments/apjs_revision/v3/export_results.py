@@ -153,6 +153,8 @@ def main():
     print(a.cfg, "galaxy lenses", flush=True)
     export_allpairs(work / "allpairs", out, base, root, "SIS", wman / "manifests", td=True)
     sign_correction_effect(work, out)
+    if (root / "SIS_data_0228" / "type2_sign_correction.json").exists():
+        copy_text(root / "SIS_data_0228" / "type2_sign_correction.json", out / "type2_sign_correction.json", base)
     export_manifest_sets(work, out, base, ("uu_cal",), {"uu_cal": wman / "manifests_uu_cal"})
     for run in sorted((work / "runs").glob("*_seed*")):
         for name in ("history.csv", "summary.json", "config.json"):
@@ -164,6 +166,10 @@ def main():
             dst = out.parent / (out.name + sub)
             print(a.cfg, s, flush=True)
             export_allpairs(work / f"allpairs_{s}", dst, base, droot, "NFW", man0, td=False)
+            for meta in sorted((droot / "NFW_data_0228").glob("generation_meta_nfw*.json")):      # how the set was built
+                copy_text(meta, dst / meta.name, base)
+            if (droot / "NFW_data_0228" / "type2_sign_correction.json").exists():
+                copy_text(droot / "NFW_data_0228" / "type2_sign_correction.json", dst / "type2_sign_correction.json", base)
             export_manifest_sets(work, dst, base, (f"{s}_uu_cal",), {f"{s}_uu_cal": work / f"manifests_{s}_uu_cal"})
     for f in out.parent.glob(out.name + "*/**/*"):
         if f.is_file() and f.suffix in (".json", ".csv", ".txt", ".md"):
