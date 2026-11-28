@@ -867,22 +867,58 @@ def summary_markdown() -> str:
         out.append("| mean | " + " | ".join(g(f"{name}.seeds.{td}mean{n}") for td in ("", "td") for n in "2345") + " |")
         out.append("| interval, seed 42 | " + " | ".join(g(f"{name}.pi.{td}ci{n}") for td in ("", "td") for n in "2345") + " |")
         out.append("")
-    out += ["## The five networks (seed 42), AUC and efficiency at P_f = 1e-3", "",
-            "PI-ResNet, stream A only and reduced input: all pairs of unlensed events. Early fusion and CQT-DeiT: the common",
-            "set of pairs (calibration background: every within-block pair of calibration unlensed events).", ""]
-    def cell(name, short, td, what):
-        for prefix in (f"{name}.{short}.{td}", f"{name}.m.{short}.{td}"):
-            if prefix + what in VALUES:
-                return md(VALUES[prefix + what]["value"])
-        return "n/a"
+    out += ["## The five networks on the common set of pairs, AUC and efficiency at P_f = 1e-3", "",
+            "All networks are scored on the same pairs (calibration background: every within-block pair of calibration unlensed",
+            "events). For each configuration: AUC and efficiency of the network trained with seed 42, then the mean and the range",
+            "over the n trainings of the network.", ""]
+    def cell(key):
+        return md(VALUES[key]["value"]) if key in VALUES else "n/a"
+    def spread(name, group, td):
+        n = v(f"{name}.ms.{group}.{td}n", "0")
+        if n in ("0", "1"):
+            return f"n = {n}" if n == "1" else "n/a"
+        return f"{cell(f'{name}.ms.{group}.{td}mean3')} ({cell(f'{name}.ms.{group}.{td}min3')} to {cell(f'{name}.ms.{group}.{td}max3')}), n = {n}"
     for td, head in (("", "Network alone"), ("td", "With the time delay")):
-        out += [f"**{head}**", "", "| Network | ET AUC | ET | O4 AUC | O4 | NFW (S/N matched) AUC | NFW (S/N matched) |", "|---|---|---|---|---|---|---|"]
+        out += [f"**{head}**", "", "| Network | ET AUC | ET, seed 42 | ET, trainings | O4 AUC | O4, seed 42 | O4, trainings |", "|---|---|---|---|---|---|---|"]
         for label, short in NET_ROWS:
             cells = []
-            for name in ("ET", "O4", "NFWm"):
-                cells += ["n/a", "n/a"] if td and name == "NFWm" else [cell(name, short, td, "auc"), f"{cell(name, short, td, 'eff3')} {cell(name, short, td, 'ci3')}".replace(" n/a", "")]
+            for name in ("ET", "O4"):
+                cells += [cell(f"{name}.m.{short}.{td}auc"), f"{cell(f'{name}.m.{short}.{td}eff3')} {cell(f'{name}.m.{short}.{td}ci3')}", spread(name, short, td)]
             out.append(f"| {label.replace('--', '-')} | " + " | ".join(cells) + " |")
         out.append("")
+    out += ["## Every training, efficiency at P_f = 1e-3 on the common set of pairs (network alone)", "",
+            "| Set | Network | " + " | ".join(f"seed {x}" for x in (42, 43, 44, 45)) + " |", "|---|---|---|---|---|---|"]
+    for name in ("ET", "O4"):
+        for label, short in NET_ROWS:
+            row = [cell(f"{name}.m.{short}{sfx}.eff3") for sfx in ("", "43", "44", "45")]
+            if any(c != "n/a" for c in row[1:]):
+                out.append(f"| {name} | {label.replace('--', '-')} | " + " | ".join(row) + " |")
+    out += ["", "## Elliptical NFW set with amplitudes scaled to the S/N of the galaxy pairs (seed 42, common set, P_f = 1e-3)", "",
+            "| Network | AUC | NFW | galaxy lenses |", "|---|---|---|---|"]
+    for label, short in NET_ROWS:
+        if f"NFWm.m.{short}.eff3" in VALUES:
+            out.append(f"| {label.replace('--', '-')} | {cell(f'NFWm.m.{short}.auc')} | {cell(f'NFWm.m.{short}.eff3')} {cell(f'NFWm.m.{short}.ci3')} | {cell(f'ET.m.{short}.eff3')} {cell(f'ET.m.{short}.ci3')} |")
+    if "ET.mc.n" in VALUES:
+        out += ["", "## Thresholds per range of total mass (PI-ResNet, seed 42, P_f = 1e-3; `*_mass_conditional.csv`)", "",
+                "Ranges of detector-frame total mass with equal numbers of calibration unlensed events. Third column: fraction of the",
+                "unrelated pairs of the range above the threshold set on all pairs. Efficiencies in percent: at the threshold set on",
+                "all pairs, and at the threshold set on the unrelated pairs of the range.", "",
+                "| Set | Total mass [solar masses] | Lensed pairs | Unrelated pairs above the single threshold | Efficiency, single threshold | Efficiency, threshold of the range |", "|---|---|---|---|---|---|"]
+        for name in ("ET", "O4"):
+            for i in range(1, int(v(f"{name}.mc.n", "0")) + 1):
+                lo, hi = v(f"{name}.mc.{i}.lo", ""), v(f"{name}.mc.{i}.hi", "")
+                rng_ = f"below {hi}" if not lo else f"above {lo}" if not hi else f"{lo} to {hi}"
+                out.append(f"| {name} | {rng_} | {cell(f'{name}.mc.{i}.nlensed')} | {cell(f'{name}.mc.{i}.fppglob3')} | {cell(f'{name}.mc.{i}.effglob3')} | {cell(f'{name}.mc.{i}.effcond3')} |")
+    if "ET.sel.sidq.1.near" in VALUES:
+        out += ["", "## Efficiency against the distance of the delay from a whole number of sidereal days (PI-ResNet, seed 42, P_f = 1e-3)", "",
+                "Pairs with delays above one day, in quarters of the S/N of the fainter image (1 = faintest).", "",
+                "| Set | Quarter of S/N | within 0.05 d | pairs | more than 0.3 d away | pairs |", "|---|---|---|---|---|---|"]
+        for name in ("ET", "O4"):
+            for q in "1234":
+                k = f"{name}.sel.sidq.{q}."
+                if k + "near" in VALUES:
+                    out.append(f"| {name} | {q} | {cell(k + 'near')} {cell(k + 'nearci')} | {cell(k + 'nearn')} | {cell(k + 'far')} {cell(k + 'farci')} | {cell(k + 'farn')} |")
+    out.append("")
     out += ["## Differences on the common set of pairs (percentage points, with 95 % intervals)", "",
             "| Set | Difference | P_f = 1e-2 | P_f = 1e-3 |", "|---|---|---|---|"]
     labels = {"pi": "PI-ResNet", "early": "early fusion", "cqt": "CQT-DeiT", "piA": "stream A only", "red": "reduced input",
@@ -897,7 +933,8 @@ def summary_markdown() -> str:
             out.append(f"| {name} | {la} − {lb}{td} | " + " | ".join(f"{g(f'{name}.d.{pr}.{n}')} {md(v(f'{name}.d.{pr}.ci{n}', ''))}" for n in "23") + " |")
     out += ["", "## Variants of the ET analysis (seed 42)", "", "| Variant | 1e-2 | 1e-3 | 1e-4 | with time delay, 1e-3 |", "|---|---|---|---|---|"]
     for label, short in (("PI-ResNet", "pi"), ("Common sign for the two images of a lensed pair", "pisp"), ("A third of the training negatives are pairs of unlensed events", "piun"),
-                         ("80,000 training steps", "pix2"), ("Windows displaced by up to 0.125 s at evaluation", "pijit"), ("Catalogs reweighted to a selection on the injected waveform", "pirw")):
+                         ("80,000 training steps", "pix2"), ("Windows displaced by up to 0.125 s at evaluation", "pijit"), ("Windows displaced by up to 7.8 ms at evaluation", "pijitone"),
+                         ("Catalogs reweighted to a selection on the injected waveform", "pirw"), ("Catalogs reweighted to a selection on the full band", "pirw5")):
         out.append(f"| {label} | " + " | ".join(g(f"ET.{short}.eff{n}") for n in "234") + f" | {g(f'ET.{short}.tdeff3')} |")
     out += ["", "## Fraction of unrelated pairs at or above the PI-ResNet thresholds (seed 42, final-evaluation partition)", "",
             "| Set | Target P_f | two unlensed events | lensed image and unlensed event | images of two lensed sources |", "|---|---|---|---|---|"]
