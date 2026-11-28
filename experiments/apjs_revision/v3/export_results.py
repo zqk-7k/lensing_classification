@@ -112,7 +112,7 @@ def sign_correction_effect(work: Path, dst: Path):
         if "detrw" in old.name or "jit" in old.name or not new.exists():
             continue
         a, b = json.loads(old.read_text()), json.loads(new.read_text())
-        if Path(a["scores"]).name != Path(b["scores"]).name:
+        if "operating_points" not in a or "operating_points" not in b or Path(a["scores"]).name != Path(b["scores"]).name:
             continue
         if a.get("statistic") != b.get("statistic"):
             continue
