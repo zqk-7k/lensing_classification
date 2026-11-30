@@ -419,7 +419,8 @@ fig_selection.csv    Figure 5. Efficiency of PI-ResNet (seed 42) at a false-posi
                      delay_days (time delay), sidereal_offset (distance of the delay from the nearest whole
                      number of sidereal days, in days; delays above one sidereal day) in halves of rho_min.
                      x_lo, x_hi: the bin; y_lo, y_hi: the range of rho_min where the panel is divided by it;
-                     x_median: median of the binned quantity; n, detected: lensed pairs and those recovered.
+                     x_median: position of the point (the median of the binned quantity; in the mass and
+                     sidereal-offset panels the center of the bin); n, detected: lensed pairs and those recovered.
 fig_selection_component_masses.csv
                      Not drawn. The same efficiency on a grid of the detector-frame masses of the two
                      components (solar masses), with and without the time delay, at 1e-2 and 1e-3.

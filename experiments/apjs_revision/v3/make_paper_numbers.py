@@ -589,6 +589,33 @@ def chirp_mass_window(res: Path):
                     put(f"{name}.mcw.{w}.{td}max{n}", pct(max(e)), src, "maximum over the four trainings")
 
 
+def means_of_trainings(res: Path):
+    """Means of the logits of the trainings of a network on the common set of pairs (Addendum 21)."""
+    short = {"pi_mean": "pi", "early_mean": "early", "pi3A_mean": "piA"}
+    for name in ("ET", "O4"):
+        sub = SETS[name][0]
+        boot = load(res / sub / "threshold_bootstrap_uu_cal_means.json")
+        if boot is None:
+            continue
+        src = f"{sub}/threshold_bootstrap_uu_cal_means.json"
+        for model, o in boot["models"].items():
+            base, td = (model[:-4], "td") if model.endswith("_tdc") else (model, "")
+            k = f"{name}.mm.{short[base]}.{td}"
+            for n, f in FPP.items():
+                if f in o:
+                    put(f"{k}eff{n}", pct(o[f]["efficiency"]), src, f"models.{model}[{f}].efficiency")
+                    put(f"{k}ci{n}", ci(o[f]["efficiency_ci_with_threshold"]), src, f"models.{model}[{f}].efficiency_ci_with_threshold")
+        for pair, o in boot["pairs"].items():
+            a, b = pair.split("-")
+            ba, td = (a[:-4], "td") if a.endswith("_tdc") else (a, "")
+            bb = b[:-4] if b.endswith("_tdc") else b
+            k = f"{name}.mm.{short[ba]}-{short[bb]}.{td}"
+            for n, f in FPP.items():
+                if f in o:
+                    put(f"{k}{n}", signed(o[f]["difference"]), src, f"pairs.{pair}[{f}].difference")
+                    put(f"{k}ci{n}", signed_ci(o[f]["ci_with_threshold"]), src, f"pairs.{pair}[{f}].ci_with_threshold")
+
+
 def mass_conditional(res: Path):
     """Thresholds set per range of total mass (background_anatomy.py, Addendum 17)."""
     for name in ("ET", "O4"):
@@ -1008,6 +1035,41 @@ def summary_markdown() -> str:
                 if k + "near" in VALUES:
                     out.append(f"| {name} | {q} | {cell(k + 'near')} {cell(k + 'nearci')} | {cell(k + 'nearn')} | {cell(k + 'far')} {cell(k + 'farci')} | {cell(k + 'farn')} |")
     out.append("")
+    if "ET.mcw.10.pi.eff3" in VALUES:
+        out += ["## PI-ResNet against pairs of unlensed events of similar chirp mass (P_f = 1e-3 among these pairs)", "",
+                "The background is restricted to the pairs whose detector-frame chirp masses (catalog values) differ by less than",
+                "the given fraction; the threshold is set among them. Share: percent of all pairs of unlensed events inside the",
+                "window. Efficiency: seed 42, then mean (range) of the four trainings (`*_mchirp_window.csv`).", "",
+                "| | Chirp masses within | ET share | ET seed 42 | ET trainings | O4 share | O4 seed 42 | O4 trainings |", "|---|---|---|---|---|---|---|---|"]
+        for td, head in (("", "network alone"), ("td", "with the time delay")):
+            for w, label in (("02", "2 %"), ("05", "5 %"), ("10", "10 %"), ("20", "20 %")):
+                cells = []
+                for name in ("ET", "O4"):
+                    k = f"{name}.mcw.{w}."
+                    cells += [cell(k + "share"), cell(f"{k}pi.{td}eff3"), f"{cell(f'{k}{td}mean3')} ({cell(f'{k}{td}min3')} to {cell(f'{k}{td}max3')})"]
+                out.append(f"| {head} | {label} | " + " | ".join(cells) + " |")
+            out.append(f"| {head} | all pairs | 100 | {cell(f'ET.pi.{td}eff3')} | {cell(f'ET.seeds.{td}mean3')} ({cell(f'ET.seeds.{td}min3')} to {cell(f'ET.seeds.{td}max3')}) | 100 | "
+                       f"{cell(f'O4.pi.{td}eff3')} | {cell(f'O4.seeds.{td}mean3')} ({cell(f'O4.seeds.{td}min3')} to {cell(f'O4.seeds.{td}max3')}) |")
+        out.append("")
+    if "ET.pimean.eff3" in VALUES:
+        out += ["## Mean of the logits of the trainings of a network", "",
+                "Against all pairs of unlensed events (PI-ResNet, mean of the four trainings; `pi_mean*.json`):", "",
+                "| Set | 1e-2 | 1e-3 | 1e-4 | 1e-5 | with time delay: 1e-2 | 1e-3 | 1e-4 | 1e-5 |", "|---|---|---|---|---|---|---|---|---|"]
+        for name in ("ET", "O4"):
+            out.append(f"| {name} | " + " | ".join(f"{cell(f'{name}.pimean.{td}eff{n}')} {cell(f'{name}.pimean.{td}ci{n}')}" for td in ("", "td") for n in "2345") + " |")
+        out.append("")
+    if "ET.mm.pi.eff3" in VALUES:
+        out += ["On the common set of pairs, P_f = 1e-3 (`threshold_bootstrap_uu_cal_means.json`; ET: four trainings of each network; O4: four",
+                "of PI-ResNet and two of early fusion):", "",
+                "| Set | Mean of the trainings of | network alone | with the time delay |", "|---|---|---|---|"]
+        for name in ("ET", "O4"):
+            for label, short in (("PI-ResNet", "pi"), ("early fusion", "early"), ("stream A only", "piA")):
+                if f"{name}.mm.{short}.eff3" in VALUES:
+                    out.append(f"| {name} | {label} | {cell(f'{name}.mm.{short}.eff3')} {cell(f'{name}.mm.{short}.ci3')} | {cell(f'{name}.mm.{short}.tdeff3')} {cell(f'{name}.mm.{short}.tdci3')} |")
+            for label, pr in (("PI-ResNet − early fusion", "pi-early"), ("PI-ResNet − stream A only", "pi-piA")):
+                if f"{name}.mm.{pr}.3" in VALUES:
+                    out.append(f"| {name} | {label} | {cell(f'{name}.mm.{pr}.3')} {cell(f'{name}.mm.{pr}.ci3')} | {cell(f'{name}.mm.{pr}.td3')} {cell(f'{name}.mm.{pr}.tdci3')} |")
+        out.append("")
     out += ["## Differences on the common set of pairs (percentage points, with 95 % intervals)", "",
             "| Set | Difference | P_f = 1e-2 | P_f = 1e-3 |", "|---|---|---|---|"]
     labels = {"pi": "PI-ResNet", "early": "early fusion", "cqt": "CQT-DeiT", "piA": "stream A only", "red": "reduced input",
@@ -1071,13 +1133,14 @@ def main():
     ap.add_argument("--figures", type=Path, default=None, help="output directory of make_paper_figures.py (for the example pair)")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--summary", type=Path, default=None, help="also write the main results as a Markdown file")
+    ap.add_argument("--ledger", type=Path, default=None, help="also write the list of values (key, value, source file, field) to this file")
     ap.add_argument("--strict", action="store_true", help="stop when a network or a table cell that the manuscript needs is missing")
     ap.add_argument("--staged-csv", type=Path, default=None, help="output of cost_model/staged_search_fixed_efficiency.py (default: the file in the repository)")
     a = ap.parse_args()
     global STAGED_CSV
     STAGED_CSV = a.staged_csv
     a.out.mkdir(parents=True, exist_ok=True)
-    for f in (allpairs, manifests, population, checks, sign_correction, first_networks, selection, background, mass_conditional, chirp_mass_window, training, staged):
+    for f in (allpairs, manifests, population, checks, sign_correction, first_networks, selection, background, mass_conditional, chirp_mass_window, means_of_trainings, training, staged):
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
@@ -1087,6 +1150,8 @@ def main():
         check_complete(tables)
     (a.out / "numbers.tex").write_text("".join(f"\\setval{{{k}}}{{{x['value']}}}\n" for k, x in sorted(VALUES.items())))
     (a.out / "numbers.json").write_text(json.dumps(dict(sorted(VALUES.items())), indent=1))
+    if a.ledger:
+        a.ledger.write_text(json.dumps(dict(sorted(VALUES.items())), indent=1) + "\n")
     for name, body in tables.items():
         if body is not None:
             (a.out / f"table_{name}.tex").write_text(body)
