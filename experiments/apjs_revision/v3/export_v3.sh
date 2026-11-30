@@ -11,9 +11,20 @@ REV=/root/autodl-tmp/apjs_rev
 export LD_LIBRARY_PATH=/root/miniconda3/lib TMPDIR=/root/autodl-tmp/tmp MPLCONFIGDIR=/root/autodl-tmp/tmp/mpl OMP_NUM_THREADS=4
 for CFG in ET3 O4; do
   case $CFG in
-    ET3) D=$REV/data_v3_ET2; W=$REV/work_v3_ET3 ;;
-    O4)  D=$REV/data_v3_O4;  W=$REV/work_v3_O4 ;;
+    ET3) D=$REV/data_v3_ET2; W=$REV/work_v3_ET3; WM=$REV/work_v3_ET2 ;;
+    O4)  D=$REV/data_v3_O4;  W=$REV/work_v3_O4;  WM=$W ;;
   esac
+  # mean of the logits of the four PI-ResNet trainings (PROTOCOL_V3.md, Addendum 20)
+  A=$W/allpairs
+  if [ -f $A/pi_s45_allpairs_0228_sis.npz ]; then
+    [ -f $A/pi_mean_allpairs_0228_sis.npz ] || $PY $V3/average_scores.py --scores $A/pi_allpairs_0228_sis.npz $A/pi_s43_allpairs_0228_sis.npz \
+        $A/pi_s44_allpairs_0228_sis.npz $A/pi_s45_allpairs_0228_sis.npz --output $A/pi_mean_allpairs_0228_sis.npz || echo "mean of the trainings ($CFG) failed"
+    for sfx in "" _tdc; do
+      grep -q roc_intervals $A/pi_mean${sfx}.json 2>/dev/null && continue
+      $PY $V3/analyze_all_pairs.py --scores $A/pi_mean_allpairs_0228_sis.npz --root $D --registered-manifests $WM/manifests --uu-manifests $WM/manifests_uu \
+          --output $A/pi_mean${sfx} $([ -n "$sfx" ] && echo --time-delay) > /dev/null || echo "analysis of pi_mean$sfx ($CFG) failed"
+    done
+  fi
   $PY $V3/export_results.py --base $REV --cfg $CFG --out $OUT/$CFG || { echo "export of $CFG failed"; exit 1; }
   for npz in $W/allpairs/*_allpairs_0228_sis.npz; do
     t=$(basename $npz _allpairs_0228_sis.npz)
@@ -22,6 +33,13 @@ for CFG in ET3 O4; do
         || echo "background anatomy of $t ($CFG) failed"
     $PY $V3/selection_function.py --results $OUT/$CFG --tag $t --pair-meta $D/SIS_data_0228/pair_meta.csv > /dev/null \
         || echo "selection function of $t ($CFG) failed"
+  done
+  for t in pi pi_s43 pi_s44 pi_s45 pi_mean; do   # thresholds among pairs of similar chirp mass (Addendum 20)
+    [ -f $W/allpairs/${t}_allpairs_0228_sis.npz ] || continue
+    $PY $V3/chirp_mass_window.py --scores $W/allpairs/${t}_allpairs_0228_sis.npz --root $D --output $OUT/$CFG/$t > /dev/null \
+        || echo "chirp-mass windows of $t ($CFG) failed"
+    $PY $V3/chirp_mass_window.py --scores $W/allpairs/${t}_allpairs_0228_sis.npz --root $D --output $OUT/$CFG/${t}_tdc --time-delay > /dev/null \
+        || echo "chirp-mass windows of ${t}_tdc ($CFG) failed"
   done
 done
 for s in NFW NFWm; do
