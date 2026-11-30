@@ -581,3 +581,25 @@ not say what an error of realistic size does. `score_all_pairs.py --offset-jitte
 --offset-jitter-units 1` displaces every window by -1, 0 or +1 steps of 1/128 s (7.8 ms, the
 resolution of stream B) with equal probability (tag `pi_jit1`; `pi` seed 42 at ET and at O4);
 thresholds are set on the displaced calibration pairs, as in Addendum 11. Both checks are reported.
+
+## Addendum 20, 2026-11-30 (two descriptive analyses; designed after all results had been seen)
+
+What has been seen: every result of the runs listed in Addenda 10 to 19, on the corrected catalogs.
+
+- **Thresholds among pairs of similar chirp mass** (`chirp_mass_window.py`). The unlensed pairs that pass
+  the thresholds are pairs of nearly equal detector-frame chirp mass (Addendum 13), and Addendum 17 set
+  thresholds within five ranges of total mass, which is a coarse definition of "similar mass". Here the
+  background is restricted to the pairs of unlensed events with |ln(Mc_i / Mc_j)| below 0.02, 0.05, 0.1 and
+  0.2 (catalog values): the threshold for P_f = 1e-2 and 1e-3 is the quantile of the calibration pairs
+  inside the window, and the efficiency is that of all final-evaluation lensed pairs at this threshold;
+  the fraction of final-evaluation pairs inside the window at or above it is written as a check. For the
+  four `pi` trainings at ET and O4, network alone and with the time delay. This measures what the
+  network adds for a search that already compares only events of similar chirp mass, under the
+  assumption that the chirp masses are known exactly; measurement errors of the chirp mass are not
+  simulated.
+- **Mean of the four trainings** (`average_scores.py`, tag `pi_mean`). The logits of the four `pi`
+  trainings are averaged pair by pair and analysed with `analyze_all_pairs.py` like the scores of one
+  network, with and without the time delay, at ET and O4. Reason: the trainings differ at ET, and a
+  search could use several of them together.
+
+Both use only scores that already exist; no network is trained or scored again.
