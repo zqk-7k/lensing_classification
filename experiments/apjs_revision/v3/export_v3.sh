@@ -34,6 +34,28 @@ for CFG in ET3 O4; do
     $PY $V3/selection_function.py --results $OUT/$CFG --tag $t --pair-meta $D/SIS_data_0228/pair_meta.csv > /dev/null \
         || echo "selection function of $t ($CFG) failed"
   done
+  # means of the trainings of a network on the common set of pairs (Addendum 21)
+  P=$W/predictions_uu_cal; PM=$W/predictions_uu_cal_means
+  case $CFG in
+    ET3) MEANS="pi_mean:pi,pi_s43,pi_s44,pi_s45 early_mean:early,early_s43,early_s44,early_s45 pi3A_mean:pi3A,pi3A_s43,pi3A_s44,pi3A_s45"
+         MPAIRS="pi_mean:early_mean,pi_mean:pi3A_mean,pi_mean_tdc:early_mean_tdc,pi_mean_tdc:pi3A_mean_tdc" ;;
+    O4)  MEANS="pi_mean:pi,pi_s43,pi_s44,pi_s45 early_mean:early,early_s43"
+         MPAIRS="pi_mean:early_mean,pi_mean_tdc:early_mean_tdc" ;;
+  esac
+  mtags=""
+  for m in $MEANS; do
+    name=${m%%:*}; members=${m#*:}
+    for sfx in "" _tdc; do
+      $PY $V3/average_predictions.py --pred-dir $P --tags "$(echo $members | sed "s/,/$sfx,/g")$sfx" --output-tag $name$sfx --out-dir $PM > /dev/null \
+          || echo "mean of $members$sfx ($CFG) failed"
+      mtags="$mtags,$name$sfx"
+    done
+  done
+  $PY $V3/manifest_threshold_bootstrap.py --pred-dir $PM --family sis --models "${mtags#,}" --pairs "$MPAIRS" \
+      --out $W/threshold_bootstrap_uu_cal_means.json > $W/threshold_bootstrap_uu_cal_means.txt 2>&1 || echo "bootstrap of the means ($CFG) failed"
+  for f in threshold_bootstrap_uu_cal_means.json threshold_bootstrap_uu_cal_means.txt threshold_bootstrap_uu_cal_means_roc.csv; do
+    [ -f $W/$f ] && sed "s#$REV/##g" $W/$f > $OUT/$CFG/$f
+  done
   for t in pi pi_s43 pi_s44 pi_s45 pi_mean; do   # thresholds among pairs of similar chirp mass (Addendum 20)
     [ -f $W/allpairs/${t}_allpairs_0228_sis.npz ] || continue
     $PY $V3/chirp_mass_window.py --scores $W/allpairs/${t}_allpairs_0228_sis.npz --root $D --output $OUT/$CFG/$t > /dev/null \
