@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the v4 Zenodo payloads on the analysis server (the analysis of experiments/apjs_revision/v3 on the
-# catalogs with corrected type-II sign; PROTOCOL_V3.md, Addenda 10 to 19).
+# catalogs with corrected type-II sign; PROTOCOL_V3.md, Addenda 10 to 21).
 #
 #   bash release/zenodo/build_v4_release.sh analysis   # trained networks, scores, result files -> $OUT/software/
 #   bash release/zenodo/build_v4_release.sh source     # git archive of HEAD                    -> $OUT/software/
@@ -35,8 +35,9 @@ analysis)
     # reproduced from the checkpoints and the catalogs with score_all_pairs.py)
     for f in "$W"/allpairs/*.json "$W"/allpairs/*_roc.csv "$W"/allpairs/*_roc_intervals.csv; do [ -e "$f" ] && ln -s "$f" "$S/$cfg/all_pairs/"; done
     link "$W/allpairs/pi_allpairs_0228_sis.npz" "$S/$cfg/all_pairs/pi_allpairs_0228_sis.npz"
-    for d in predictions_uu_cal compare_uu_cal; do link "$W/$d" "$S/$cfg/common_set/$d"; done
-    for f in collected_uu_cal.json threshold_bootstrap_uu_cal.json threshold_bootstrap_uu_cal.txt threshold_bootstrap_uu_cal_roc.csv; do
+    for d in predictions_uu_cal compare_uu_cal predictions_uu_cal_means; do link "$W/$d" "$S/$cfg/common_set/$d"; done
+    for f in collected_uu_cal.json threshold_bootstrap_uu_cal.json threshold_bootstrap_uu_cal.txt threshold_bootstrap_uu_cal_roc.csv \
+             threshold_bootstrap_uu_cal_means.json threshold_bootstrap_uu_cal_means.txt threshold_bootstrap_uu_cal_means_roc.csv; do
       link "$W/$f" "$S/$cfg/common_set/$f"; done
     link "$WM/manifests" "$S/$cfg/manifests_split"
     link "$WM/manifests_uu_cal" "$S/$cfg/manifests_common_set"
