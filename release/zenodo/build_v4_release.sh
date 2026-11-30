@@ -7,6 +7,7 @@
 #   bash release/zenodo/build_v4_release.sh catalogs   # strain catalogs                        -> $OUT/dataset/
 #
 # Nothing here is uploaded; release/zenodo/deposit_v3.py does that and stops at a draft.
+# release/zenodo/check_v4_payloads.py compares the payloads with the files they were packed from.
 set -euo pipefail
 BASE=${BASE:-/root/autodl-tmp/apjs_rev}
 OUT=${OUT:-$BASE/zenodo_v4}
