@@ -603,3 +603,22 @@ What has been seen: every result of the runs listed in Addenda 10 to 19, on the 
   search could use several of them together.
 
 Both use only scores that already exist; no network is trained or scored again.
+
+## Addendum 21, 2026-11-30 (means of trainings on the common set of pairs; written after the result named below had been seen)
+
+What has been seen: as in Addendum 20, and the ET result of the mean of the four `pi` trainings against
+all pairs of unlensed events (52.6 % at P_f = 1e-3, against 32.8 to 42.0 % for the single trainings).
+
+Since the mean of several trainings is much more efficient than a single training at ET, the comparison
+between networks is also made between such means, so that it is not a comparison of an averaged network
+with single ones. On the common set of pairs (`average_predictions.py`, then
+`manifest_threshold_bootstrap.py` as for single networks, with and without the time delay):
+
+- ET: `pi_mean`, `early_mean`, `pi3A_mean`, each the mean of the logits of its four trainings (seeds 42 to
+  45); differences `pi_mean - early_mean` and `pi_mean - pi3A_mean`.
+- O4: `pi_mean` (four trainings) and `early_mean` (the two trainings that exist); difference
+  `pi_mean - early_mean`.
+
+Early fusion is scored in both orders of a pair and the two logits are averaged, as before; the mean over
+trainings is taken of these. Results go to `threshold_bootstrap_uu_cal_means.json`. These are exploratory
+results and are reported as such.

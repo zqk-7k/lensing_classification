@@ -21,13 +21,14 @@ import csv
 import json
 import math
 import re
+import statistics
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FPP = {"2": "0.01", "3": "0.001", "4": "0.0001", "5": "1e-05"}
 TAGS = {"pi": "pi", "pi_s43": "pi43", "pi_s44": "pi44", "pi_s45": "pi45", "pi3A": "piA", "v2info": "red",
         "pi_sp": "pisp", "pi_un": "piun", "pi_x2": "pix2", "pi_jit": "pijit", "pi_jit1": "pijitone", "early": "early", "early_s43": "early43", "early_s44": "early44",
-        "early_s45": "early45", "pi3A_s43": "piA43", "pi3A_s44": "piA44", "pi3A_s45": "piA45", "cqt": "cqt", "cqt_s43": "cqt43"}
+        "early_s45": "early45", "pi3A_s43": "piA43", "pi3A_s44": "piA44", "pi3A_s45": "piA45", "cqt": "cqt", "cqt_s43": "cqt43", "pi_mean": "pimean"}
 # networks trained more than once: the trainings of each, in the order of their seeds (42, 43, 44, 45)
 GROUPS = {"pi": ["pi", "pi_s43", "pi_s44", "pi_s45"], "piA": ["pi3A", "pi3A_s43", "pi3A_s44", "pi3A_s45"],
           "early": ["early", "early_s43", "early_s44", "early_s45"], "cqt": ["cqt", "cqt_s43"], "red": ["v2info"]}
@@ -36,6 +37,7 @@ SETS = {"ET": ("ET3", "uu_cal"), "O4": ("O4", "uu_cal"), "NFW": ("ET3_NFW", "nfw
         "ETfirst": ("ET", "uu")}   # ETfirst: the ET networks trained on the first development catalog (data_v3_ET), kept for the record
 
 VALUES: dict[str, dict] = {}
+GROUP_SD: dict = {}
 STAGED_CSV: Path | None = None      # --staged-csv: a table of the cost model other than the one in the repository
 
 
@@ -139,6 +141,9 @@ def allpairs(res: Path):
                 put(f"{name}.seeds.{td}max{n}", pct(max(e)), src, "maximum over seeds")
                 if min(e) > 0:
                     put(f"{name}.seeds.{td}ratio{n}", sig(max(e) / min(e), 2), src, "maximum over seeds / minimum over seeds")
+                ach = [j["operating_points"][f]["achieved_fpp"] for _, j in runs]
+                put(f"{name}.seeds.{td}fppmin{n}", sci(min(ach)), src, "minimum over seeds of operating_points[..].achieved_fpp")
+                put(f"{name}.seeds.{td}fppmax{n}", sci(max(ach)), src, "maximum over seeds of operating_points[..].achieved_fpp")
                 others = [j["operating_points"][f]["efficiency"] for t, j in runs if t != "pi"]
                 put(f"{name}.seeds.{td}othersmin{n}", pct(min(others)), src, "minimum over the seeds other than 42")
                 put(f"{name}.seeds.{td}othersmax{n}", pct(max(others)), src, "maximum over the seeds other than 42")
@@ -219,6 +224,10 @@ def manifests(res: Path):
                     put(f"{name}.ms.{group}.{td}mean{n}", pct(sum(e) / len(e)), gsrc, f"mean over the trainings of [{f}].efficiency")
                     put(f"{name}.ms.{group}.{td}min{n}", pct(min(e)), gsrc, "minimum over the trainings")
                     put(f"{name}.ms.{group}.{td}max{n}", pct(max(e)), gsrc, "maximum over the trainings")
+                    if len(e) >= 2:
+                        sd = statistics.stdev([100 * x for x in e])
+                        GROUP_SD[(name, group, td, n)] = (sd, len(e))
+                        put(f"{name}.ms.{group}.{td}sd{n}", f"{sd:.1f}", gsrc, "sample standard deviation over the trainings, percentage points")
         for a_, b_ in (("pi", "early"), ("pi", "piA"), ("pi", "cqt"), ("pi", "red")):     # difference of the means of two networks
             for td in ("", "td"):
                 for n in FPP:
@@ -226,6 +235,10 @@ def manifests(res: Path):
                     if ka in VALUES and kb in VALUES:
                         put(f"{name}.ms.{a_}-{b_}.{td}{n}", f"{float(VALUES[ka]['value']) - float(VALUES[kb]['value']):.1f}", src,
                             f"difference of the two means over trainings ({ka}, {kb})")
+                    ga, gb = GROUP_SD.get((name, a_, td, n)), GROUP_SD.get((name, b_, td, n))
+                    if ga and gb:
+                        put(f"{name}.ms.{a_}-{b_}.{td}se{n}", f"{math.sqrt(ga[0] ** 2 / ga[1] + gb[0] ** 2 / gb[1]):.1f}", src,
+                            "standard error of the difference of the two means, from the scatter of the trainings of each network")
         for other in ("early", "cqt", "pi3A", "v2info"):      # smallest difference over the PI-ResNet seeds
             for n, f in FPP.items():
                 vals = [boot["pairs"][f"{t}-{other}"][f]["difference"] for t in SEEDS if f"{t}-{other}" in boot["pairs"] and f in boot["pairs"][f"{t}-{other}"]]
@@ -372,7 +385,7 @@ def population(res: Path):
 
 def sign_correction(res: Path):
     """Efficiencies before and after the correction of the type-II sign (export_results.py, Addendum 16)."""
-    changes = []
+    changes, networks = [], set()
     for name in ("ET", "O4"):
         sub = SETS[name][0]
         j = load(res / sub / "sign_correction_effect.json")
@@ -390,6 +403,7 @@ def sign_correction(res: Path):
                 assert rows[f]["threshold_unchanged"], (name, tag, f)
                 b, a = rows[f]["efficiency_before"], rows[f]["efficiency_after"]
                 changes.append(100 * (a - b))
+                networks.add((name, base))
                 if n == "3":
                     put(f"sign.{name}.{TAGS[base]}.{td}before3", pct(b), src, f"{tag}[{f}].efficiency_before")
                     put(f"sign.{name}.{TAGS[base]}.{td}after3", pct(a), src, f"{tag}[{f}].efficiency_after")
@@ -397,8 +411,19 @@ def sign_correction(res: Path):
         put("sign.maxabs", f"{max(abs(c) for c in changes):.1f}", "ET3/ and O4/sign_correction_effect.json",
             "largest |efficiency_after - efficiency_before| over the networks and operating points, percentage points")
         put("sign.n", len(changes), "ET3/ and O4/sign_correction_effect.json", "number of comparisons")
+        put("sign.nnets", len(networks), "ET3/ and O4/sign_correction_effect.json", "number of networks compared")
+        put("sign.nnetsO4", sum(1 for n_, _ in networks if n_ == "O4"), "O4/sign_correction_effect.json", "number of O4 networks compared")
         put("sign.mean", f"{sum(changes) / len(changes):+.1f}".replace("-", "$-$").replace("+", "$+$"), "ET3/ and O4/sign_correction_effect.json",
             "mean of efficiency_after - efficiency_before, percentage points")
+
+
+def first_networks(res: Path):
+    """Efficiency of the first ET networks (results_uu/ET: trained before the development catalog was regenerated,
+    scored on the evaluation catalog before the sign correction); compared with sign.ET.*.before3 of the retrained ones."""
+    for tag, short in (("pi", "pi"), ("pi_s43", "pi43")):
+        j = load(res / "ET" / f"{tag}.json")
+        if j is not None:
+            put(f"first.ET.{short}.eff3", pct(j["operating_points"]["0.001"]["efficiency"]), f"ET/{tag}.json", "operating_points[0.001].efficiency")
 
 
 def checks(res: Path):
@@ -413,7 +438,7 @@ def checks(res: Path):
             put("rot.ET.snrmax", f"{100 * j['abs_snr_ratio_minus_1'][4]:.2f}", src, "abs_snr_ratio_minus_1[4] (maximum), percent")
             put("rot.ET.snrmed", f"{100 * j['abs_snr_ratio_minus_1'][1]:.2f}", src, "abs_snr_ratio_minus_1[1] (median), percent")
         else:
-            put("rot.O4.snrmax", sci(j["abs_snr_ratio_minus_1"][4], 0), src, "abs_snr_ratio_minus_1[4] (maximum)")
+            put("rot.O4.snrmax", sci(100 * j["abs_snr_ratio_minus_1"][4], 0), src, "abs_snr_ratio_minus_1[4] (maximum), percent")
         put(f"rot.{cfg}.mismatchmax", sci(j["mismatch"][4], 0), src, "mismatch[4] (maximum)")
 
 
@@ -526,6 +551,44 @@ def background(res: Path):
                     put(f"{name}.bg.{i + 1}.pairshare", sig(100 * cumn / tot, 2), src, f"mass_similarity bins 1..{i + 1}: cumulative share of all pairs")
 
 
+def chirp_mass_window(res: Path):
+    """Thresholds among pairs of unlensed events of similar chirp mass (chirp_mass_window.py, Addendum 20)."""
+    names = {"0.02": "02", "0.05": "05", "0.1": "10", "0.2": "20"}
+    for name in ("ET", "O4"):
+        sub = SETS[name][0]
+        for td, sfx in (("", ""), ("td", "_tdc")):
+            per = {}
+            for tag in SEEDS + ["pi_mean"]:
+                p = res / sub / f"{tag}{sfx}_mchirp_window.csv"
+                if not p.exists():
+                    continue
+                src = f"{sub}/{tag}{sfx}_mchirp_window.csv"
+                for r in csv.DictReader(p.open()):
+                    n = {"0.01": "2", "0.001": "3"}[f"{float(r['target_fpp']):g}"]
+                    if r["window"] == "inf":
+                        # no restriction: must reproduce the analysis of all pairs
+                        ref = VALUES.get(f"{name}.{TAGS[tag]}.{td}eff{n}")
+                        assert ref is None or ref["value"] == pct(float(r["efficiency"])), (name, tag, td, n, ref, r["efficiency"])
+                        continue
+                    w = names[f"{float(r['window']):g}"]
+                    k = f"{name}.mcw.{w}."
+                    put(f"{k}{TAGS[tag]}.{td}eff{n}", pct(float(r["efficiency"])), src, f"window {r['window']}, target {r['target_fpp']}: efficiency")
+                    if tag == "pi":
+                        put(f"{k}{td}fpp{n}", sci(float(r["achieved_fpp_in_window"])), src, "achieved_fpp_in_window (final-evaluation pairs inside the window)")
+                        put(f"{k}{td}ncal{n}", thousands(int(r["calibration_pairs_above"])), src, "calibration_pairs_above")
+                        if not td and n == "3":
+                            put(f"{k}share", f"{100 * float(r['fraction_of_calibration_pairs']):.1f}", src, "fraction_of_calibration_pairs, percent")
+                            put(f"{k}ncalpairs", thousands(int(r["calibration_pairs_in_window"])), src, "calibration_pairs_in_window")
+                    if tag in SEEDS:
+                        per.setdefault((w, n), []).append(float(r["efficiency"]))
+            for (w, n), e in per.items():
+                if len(e) == len(SEEDS):
+                    src = f"{sub}/<tag>{sfx}_mchirp_window.csv, tags " + ", ".join(SEEDS)
+                    put(f"{name}.mcw.{w}.{td}mean{n}", pct(sum(e) / len(e)), src, "mean over the four trainings of the efficiency")
+                    put(f"{name}.mcw.{w}.{td}min{n}", pct(min(e)), src, "minimum over the four trainings")
+                    put(f"{name}.mcw.{w}.{td}max{n}", pct(max(e)), src, "maximum over the four trainings")
+
+
 def mass_conditional(res: Path):
     """Thresholds set per range of total mass (background_anatomy.py, Addendum 17)."""
     for name in ("ET", "O4"):
@@ -582,6 +645,30 @@ def table_mass():
     return "\n".join(lines) + "\n"
 
 
+def table_mchirp():
+    """Efficiency at P_f = 1e-3 among pairs of unlensed events whose chirp masses agree within a window (Addendum 20)."""
+    if "ET.mcw.10.pi.eff3" not in VALUES or "O4.mcw.10.pi.eff3" not in VALUES:
+        return None
+    end = " \\\\"
+    lines = []
+    for td, head in (("", "Network alone"), ("td", "With the time delay")):
+        lines.append(f"\\multicolumn{{7}}{{c}}{{{head}}}" + end)
+        lines.append("\\hline")
+        for w, label in (("02", "2\\%"), ("05", "5\\%"), ("10", "10\\%"), ("20", "20\\%")):
+            cells = []
+            for name in ("ET", "O4"):
+                k = f"{name}.mcw.{w}."
+                cells += [v(k + "share"), v(f"{k}pi.{td}eff3"), f"{v(f'{k}{td}mean3')} ({v(f'{k}{td}min3')}--{v(f'{k}{td}max3')})"]
+            lines.append(f"{label} & " + " & ".join(cells) + end)
+        cells = []
+        for name in ("ET", "O4"):
+            cells += ["100", v(f"{name}.pi.{td}eff3"), f"{v(f'{name}.seeds.{td}mean3')} ({v(f'{name}.seeds.{td}min3')}--{v(f'{name}.seeds.{td}max3')})"]
+        lines.append("all pairs & " + " & ".join(cells) + end)
+        if not td:
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
 def training(res: Path):
     for name in ("ET", "O4"):
         sub = SETS[name][0]
@@ -611,6 +698,8 @@ def staged(res: Path):
     src0 = "cost_model/cost_model_inputs.json"
     put("cost.poeff", f"{100 * inp['po2_efficiency']:.0f}", src0, "staged_search.po2_efficiency")
     put("cost.pofpp", sci(inp["po2_fpp"], 0), src0, "staged_search.po2_fpp")
+    for x in (0.90, 0.99):           # the overall efficiency that searches B and C must reach
+        put(f"cost.xe{100 * x:.0f}", f"{100 * x * inp['po2_efficiency']:.1f}", src0, f"{x:g} x staged_search.po2_efficiency, percent")
     put("cost.pe", f"{inp['pe_per_event_s'] / 3600:g}", src0, "staged_search.pe_per_event_s / 3600")
     put("cost.jpe", f"{inp['joint_pe_per_pair_s'] / 3600:g}", src0, "staged_search.joint_pe_per_pair_s / 3600")
     put("cost.cevent", f"{inp['pi_resnet_event_cpu_s']:.3f}", src0, "staged_search.pi_resnet_event_cpu_s")
@@ -966,7 +1055,7 @@ def check_complete(tables: dict):
         problems.append("staged search: not four PI-ResNet runs")
     # cells that are empty by design. results: ranges of the network trained once at ET (reduced input: 1 x 2) and of those trained
     # once at O4 (3 x 2). trainings: CQT-DeiT has two trainings at ET and early fusion two at O4 (2 + 2 cells).
-    expected = {"population": 8, "results": 8, "seeds": 0, "trainings": 4, "nfw": 0, "mass": 0, "checks": 7, "staged": 0}
+    expected = {"population": 8, "results": 8, "seeds": 0, "trainings": 4, "nfw": 0, "mass": 0, "mchirp": 0, "checks": 7, "staged": 0}
     for name, n in expected.items():
         if tables.get(name) is None:
             problems.append(f"table {name} was not written")
@@ -988,11 +1077,11 @@ def main():
     global STAGED_CSV
     STAGED_CSV = a.staged_csv
     a.out.mkdir(parents=True, exist_ok=True)
-    for f in (allpairs, manifests, population, checks, sign_correction, selection, background, mass_conditional, training, staged):
+    for f in (allpairs, manifests, population, checks, sign_correction, first_networks, selection, background, mass_conditional, chirp_mass_window, training, staged):
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
-                                        ("trainings", table_trainings), ("nfw", table_nfw), ("mass", table_mass), ("checks", table_checks),
+                                        ("trainings", table_trainings), ("nfw", table_nfw), ("mass", table_mass), ("mchirp", table_mchirp), ("checks", table_checks),
                                         ("staged", table_staged))}
     if a.strict:
         check_complete(tables)

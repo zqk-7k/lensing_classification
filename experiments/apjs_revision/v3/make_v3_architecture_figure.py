@@ -7,8 +7,9 @@ detectors as input channels, per-event embedding 3072, pairwise interaction [f1*
 head Linear(6144, 256) -> ReLU -> Dropout(0.7) -> Linear(256, 1). Encoder (src/classifier/pi_resnet.py):
 stem = convolution (kernel 15, stride 2) and max pooling (stride 2); stage 1 = two residual blocks
 (kernel 15), a convolution that doubles the channels (kernel 11, stride 2) and one block (kernel 11);
-stages 2 and 3 = a convolution that doubles the channels (kernel 9, stride 2) and one block (kernels 9
-and 7). A residual block keeps the number of channels. When torch is available the dimensions are
+stage 2 = two residual blocks (kernel 11), a convolution that doubles the channels (kernel 9, stride 2)
+and one block (kernel 9); stage 3 = a convolution that doubles the channels (kernel 9, stride 2) and one
+block (kernel 7). A residual block keeps the number of channels. When torch is available the dimensions are
 asserted against the instantiated model and the parameter counts are written next to the figure.
 
   python make_v3_architecture_figure.py --out <dir>
@@ -70,7 +71,7 @@ def draw_encoder(ax):
     xa, ya = encoder_row(ax, 19.5, h, "stream A", "$3\\times4096$\n2 s, 2048 Hz", [3, 128, 256, 512, 1024], "$1024\\times128$", 2048)
     xb, yb = encoder_row(ax, 6.0, h, "stream B", "$3\\times8192$\n64 s, <64 Hz", [3, 64, 128, 256, 512], "$512\\times256$", 1024)
     ax.add_patch(Rectangle((15.3, 3.0), 67.9, 25.0, fill=False, ec="#b08d57", lw=1.0, ls=(0, (4, 3)), zorder=1))
-    ax.text(49.8, 28.9, "stage 1: two residual blocks, strided convolution, one block; stages 2 and 3: strided convolution, one block; total downsampling 32",
+    ax.text(49.8, 28.9, "stages 1 and 2: two residual blocks, strided convolution, one block; stage 3: strided convolution, one block; total downsampling 32",
             ha="center", va="center", fontsize=FS - 0.3, style="italic", color="#8a6d3b")
     box(ax, 86.5, 11.5, 13.0, 10.0, "concatenate:\n$\\mathbf{f}$, 3072-d", fc=C_POOL, fs=FS - 0.3)
     arrow(ax, xa, ya, 86.5, 19.0)

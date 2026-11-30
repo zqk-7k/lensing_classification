@@ -221,15 +221,16 @@ def fig_roc(res: Path, out: Path):
                 continue
             drawn = True
             ax.fill_between(g.target_fpp, 100 * g.efficiency_lo, 100 * g.efficiency_hi, color=color, alpha=0.22, lw=0)
+            at_decades = [i for i, f in enumerate(g.target_fpp) if abs(np.log10(f) - round(np.log10(f))) < 1e-6]
             ax.plot(g.target_fpp, 100 * g.efficiency, color=color, ls=ls, lw=1.5 if tag == "pi" else 1.2, label=label,
-                    marker=marker, markevery=(3, 10), ms=3.2, mec="white", mew=0.5)
-            rows.append(g.assign(panel=title, model=tag, seed=42)[["panel", "model", "seed", "target_fpp", "efficiency", "efficiency_lo", "efficiency_hi"]])
+                    marker=marker, markevery=at_decades, ms=3.2, mec="white", mew=0.5)
+            rows.append(g.assign(panel=title, network=label.replace("–", "-"), seed=42)[["panel", "network", "seed", "target_fpp", "efficiency", "efficiency_lo", "efficiency_hi"]])
         for k, tag in enumerate(PI_SEEDS[1:]):
             g = roc_curve(d, tag, td, boot)
             if g is None:
                 continue
             ax.plot(g.target_fpp, 100 * g.efficiency, color=BLUE, lw=0.6, alpha=0.9, label="PI-ResNet, other seeds" if k == 0 else None)
-            rows.append(g.assign(panel=title, model="pi", seed=43 + k)[["panel", "model", "seed", "target_fpp", "efficiency", "efficiency_lo", "efficiency_hi"]])
+            rows.append(g.assign(panel=title, network="PI-ResNet", seed=43 + k)[["panel", "network", "seed", "target_fpp", "efficiency", "efficiency_lo", "efficiency_hi"]])
         if "O4" in title and td:
             ax.plot(PO2["fpp"], 100 * PO2["efficiency"], marker="*", ms=8, color=INK, ls="none", zorder=6)
             ax.annotate("PO2.0 (published,\nits own population)", (PO2["fpp"], 100 * PO2["efficiency"]), xytext=(2.3e-6, 84),
@@ -315,7 +316,17 @@ def fig_selection(res: Path, out: Path):
                    title=title, title_fontsize=6.4, alignment="left")
     save(fig, out, "fig_selection")
     keep = ["configuration", "panel", "x_lo", "x_hi", "y_lo", "y_hi", "x_median", "statistic", "target_fpp", "n", "detected", "efficiency", "ci_low", "ci_high"]
-    pd.concat(rows)[keep].to_csv(out / "fig_selection.csv", index=False, float_format="%.6g")
+    names = {"logit": "network alone", "logit_td": "with the time delay"}
+    d_all = pd.concat(rows)[keep]
+    d_all.assign(statistic=d_all.statistic.map(names)).to_csv(out / "fig_selection.csv", index=False, float_format="%.6g")
+    grid = []          # not drawn: efficiency on a grid of the two detector-frame component masses
+    for cfg, (d, _) in CONFIGS.items():
+        g = pd.read_csv(res / d / "pi_selection.csv")
+        g = g[(g.kind == "2d") & (g.variable == "mass_1 x mass_2")]
+        grid.append(g.assign(configuration=cfg, statistic=g.statistic.map(names)).rename(columns={
+            "x_lo": "mass_1_lo", "x_hi": "mass_1_hi", "y_lo": "mass_2_lo", "y_hi": "mass_2_hi"})[
+            ["configuration", "mass_1_lo", "mass_1_hi", "mass_2_lo", "mass_2_hi", "statistic", "target_fpp", "n", "detected", "efficiency", "ci_low", "ci_high"]])
+    pd.concat(grid).to_csv(out / "fig_selection_component_masses.csv", index=False, float_format="%.6g")
 
 
 # ------------------------------------------------------------------ which unlensed pairs pass
@@ -366,8 +377,8 @@ def fig_training(res: Path, out: Path):
             if not p.exists():
                 continue
             h = pd.read_csv(p); drawn = True
-            ax.plot(h.step / 1000, 1 - h.val_auc, color=BLUE_RAMP[k], lw=0.9, ls=("-", (0, (5, 1.5)), (0, (3, 1, 1, 1)), (0, (1, 1)))[k],
-                    label=f"seed {seed}")
+            ax.plot(h.step / 1000, 1 - h.val_auc, color=(BLUE, MAGENTA, AQUA, MUTED)[k], lw=(1.2, 0.9, 0.9, 0.9)[k],
+                    ls=("-", (0, (5, 1.5)), (0, (3, 1, 1, 1)), (0, (1, 1)))[k], label=f"seed {seed}")
             rows.append(h.assign(configuration=cfg, run=f"pi_seed{seed}")[["configuration", "run", "step", "train_loss", "val_loss", "val_auc"]])
         p = res / d / "training" / "pi_x2_seed42_history.csv"
         if p.exists():
@@ -386,6 +397,42 @@ def fig_training(res: Path, out: Path):
     pd.concat(rows).to_csv(out / "fig_training.csv", index=False, float_format="%.6g")
 
 
+README = """Data behind the figures
+
+Every file is written by make_paper_figures.py from the result files of the analysis. Efficiencies and
+fractions are numbers between 0 and 1; intervals are 95 % intervals. ET and O4 are the two detector
+configurations. "seed" is the random seed of a training; curves without a seed column are for seed 42.
+
+fig_population.csv   Figure 1. Histograms of the catalogs: for each configuration and panel (network S/N of
+                     the fainter and of the louder image, time delay in days, detector-frame total mass in
+                     solar masses), the fraction of each population (lensed pairs with galaxy lenses, the
+                     two elliptical-NFW sets, unlensed events) in the bin from bin_lo to bin_hi.
+fig_example.csv      Figure 2. The whitened data and the whitened signal of the two images of one lensed
+                     pair of the ET evaluation catalog in one detector, in stream A (2 s at 2048 Hz) and
+                     stream B (64 s below 64 Hz at 128 Hz), against the time from the merger in seconds.
+fig_example.json     The pair shown in Figure 2: its parameters and the rule by which it was chosen.
+fig_roc.csv          Figure 4. Efficiency against the per-pair false-positive probability (target_fpp), with
+                     the interval that includes the uncertainty of the threshold, for each panel and network.
+fig_selection.csv    Figure 5. Efficiency of PI-ResNet (seed 42) at a false-positive probability of 1e-3 in
+                     bins of a property of the lensed pair. Panels: rho_min (network S/N of the fainter
+                     image), mtot_det (detector-frame total mass, solar masses) in quarters of rho_min,
+                     delay_days (time delay), sidereal_offset (distance of the delay from the nearest whole
+                     number of sidereal days, in days; delays above one sidereal day) in halves of rho_min.
+                     x_lo, x_hi: the bin; y_lo, y_hi: the range of rho_min where the panel is divided by it;
+                     x_median: median of the binned quantity; n, detected: lensed pairs and those recovered.
+fig_selection_component_masses.csv
+                     Not drawn. The same efficiency on a grid of the detector-frame masses of the two
+                     components (solar masses), with and without the time delay, at 1e-2 and 1e-3.
+fig_background.csv   Figure 6. Pairs of unlensed events of the final-evaluation partition in bins of the
+                     absolute difference of the logarithms of their detector-frame chirp masses (dlnmc_lo to
+                     dlnmc_hi): number of pairs, number at or above the PI-ResNet threshold (seed 42) for
+                     target_fpp, and the fraction with its binomial interval.
+fig_training.csv     Figure 7. Training histories of the PI-ResNet runs (pi_seed42 to pi_seed45; pi_x2_seed42
+                     is the run of 80,000 steps): training loss, validation loss and validation AUC at every
+                     validation step.
+"""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True, type=Path)
@@ -393,6 +440,8 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--only", default="", help="comma-separated subset: population,example,roc,selection,background,training")
     a = ap.parse_args()
+    a.out.mkdir(parents=True, exist_ok=True)
+    (a.out / "README.txt").write_text(README)
     a.out.mkdir(parents=True, exist_ok=True)
     only = set(x for x in a.only.split(",") if x)
     run = lambda name: not only or name in only
