@@ -696,6 +696,39 @@ def table_mchirp():
     return "\n".join(lines) + "\n"
 
 
+def table_means():
+    """Single trainings (mean over the trainings) and the mean of the logits of the trainings, common set, P_f = 1e-3 (Addendum 21)."""
+    if "ET.mm.pi.eff3" not in VALUES or "O4.mm.pi.eff3" not in VALUES:
+        return None
+    end = " \\\\"
+    lines = []
+    for td, head in (("", "Network alone"), ("td", "With the time delay")):
+        lines.append(f"\\multicolumn{{7}}{{c}}{{{head}}}" + end)
+        lines.append("\\hline")
+        for label, short in (("PI-ResNet", "pi"), ("Early fusion", "early"), ("Stream A only", "piA")):
+            cells = []
+            for name in ("ET", "O4"):
+                if f"{name}.mm.{short}.{td}eff3" in VALUES:
+                    cells += [v(f"{name}.ms.{short}.{td}n"), v(f"{name}.ms.{short}.{td}mean3"), f"{v(f'{name}.mm.{short}.{td}eff3')} {v(f'{name}.mm.{short}.{td}ci3')}"]
+                else:
+                    n = v(f"{name}.ms.{short}.{td}n", "1")
+                    single = v(f"{name}.ms.{short}.{td}mean3") if n != "1" else v(f"{name}.m.{short}.{td}eff3")
+                    cells += [n, single, "\\nodata"]
+            lines.append(f"{label} & " + " & ".join(cells) + end)
+        for label, pr in (("PI-ResNet $-$ early fusion", "pi-early"), ("PI-ResNet $-$ stream A only", "pi-piA")):
+            cells = []
+            for name in ("ET", "O4"):
+                if f"{name}.mm.{pr}.{td}3" in VALUES:
+                    single = float(v(f"{name}.ms.{pr}.{td}3"))
+                    cells += ["", f"${'+' if single >= 0 else '-'}${abs(single):.1f}", f"{v(f'{name}.mm.{pr}.{td}3')} {v(f'{name}.mm.{pr}.{td}ci3')}"]
+                else:
+                    cells += ["", "\\nodata", "\\nodata"]
+            lines.append(f"{label} & " + " & ".join(cells) + end)
+        if not td:
+            lines.append("\\hline")
+    return "\n".join(lines) + "\n"
+
+
 def training(res: Path):
     for name in ("ET", "O4"):
         sub = SETS[name][0]
@@ -1117,7 +1150,8 @@ def check_complete(tables: dict):
         problems.append("staged search: not four PI-ResNet runs")
     # cells that are empty by design. results: ranges of the network trained once at ET (reduced input: 1 x 2) and of those trained
     # once at O4 (3 x 2). trainings: CQT-DeiT has two trainings at ET and early fusion two at O4 (2 + 2 cells).
-    expected = {"population": 8, "results": 8, "seeds": 0, "trainings": 4, "nfw": 0, "mass": 0, "mchirp": 0, "checks": 7, "staged": 0}
+    # means: the stream-A network has one training at O4 (its mean of trainings, 1 x 2, and the two differences from it, 2 x 2).
+    expected = {"population": 8, "results": 8, "seeds": 0, "trainings": 4, "nfw": 0, "mass": 0, "mchirp": 0, "means": 6, "checks": 7, "staged": 0}
     for name, n in expected.items():
         if tables.get(name) is None:
             problems.append(f"table {name} was not written")
@@ -1144,7 +1178,7 @@ def main():
         f(a.results)
     example(a.figures)
     tables = {name: f() for name, f in (("population", table_population), ("results", table_results), ("seeds", table_seeds),
-                                        ("trainings", table_trainings), ("nfw", table_nfw), ("mass", table_mass), ("mchirp", table_mchirp), ("checks", table_checks),
+                                        ("trainings", table_trainings), ("nfw", table_nfw), ("mass", table_mass), ("mchirp", table_mchirp), ("means", table_means), ("checks", table_checks),
                                         ("staged", table_staged))}
     if a.strict:
         check_complete(tables)

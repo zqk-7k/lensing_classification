@@ -1,0 +1,302 @@
+{
+ "replicates": 10000,
+ "seed": 20261127,
+ "models": {
+  "pi_mean": {
+   "calibration_background_pairs": 286800,
+   "evaluation_lensed_pairs": 2800,
+   "0.01": {
+    "threshold_logit": 2.954468,
+    "calibration_pairs_above": 2868,
+    "efficiency": 0.4610714285714286,
+    "efficiency_ci": [
+     0.44785714285714284,
+     0.4735714285714286
+    ],
+    "efficiency_ci_with_threshold": [
+     0.43857142857142856,
+     0.47964285714285715
+    ],
+    "threshold_ci": [
+     2.892942,
+     3.033159
+    ]
+   },
+   "0.001": {
+    "threshold_logit": 4.14962,
+    "calibration_pairs_above": 287,
+    "efficiency": 0.21035714285714285,
+    "efficiency_ci": [
+     0.2025,
+     0.21714285714285714
+    ],
+    "efficiency_ci_with_threshold": [
+     0.20142857142857143,
+     0.22357142857142856
+    ],
+    "threshold_ci": [
+     4.092,
+     4.197148
+    ]
+   },
+   "0.0001": {
+    "threshold_logit": 5.119884,
+    "calibration_pairs_above": 29,
+    "efficiency": 0.09392857142857143,
+    "efficiency_ci": [
+     0.08607142857142858,
+     0.10178571428571428
+    ],
+    "efficiency_ci_with_threshold": [
+     0.08142857142857143,
+     0.10821428571428572
+    ],
+    "threshold_ci": [
+     4.95878,
+     5.190281
+    ]
+   }
+  },
+  "pi_mean_tdc": {
+   "calibration_background_pairs": 286800,
+   "evaluation_lensed_pairs": 2800,
+   "0.01": {
+    "threshold_logit": 2.856033,
+    "calibration_pairs_above": 2868,
+    "efficiency": 0.8225,
+    "efficiency_ci": [
+     0.8039285714285714,
+     0.8367857142857142
+    ],
+    "efficiency_ci_with_threshold": [
+     0.8035714285714286,
+     0.8389285714285715
+    ],
+    "threshold_ci": [
+     2.78165065,
+     2.941455
+    ]
+   },
+   "0.001": {
+    "threshold_logit": 5.327573,
+    "calibration_pairs_above": 287,
+    "efficiency": 0.62,
+    "efficiency_ci": [
+     0.6021428571428571,
+     0.6396428571428572
+    ],
+    "efficiency_ci_with_threshold": [
+     0.5975,
+     0.6403571428571428
+    ],
+    "threshold_ci": [
+     5.2032,
+     5.449019
+    ]
+   },
+   "0.0001": {
+    "threshold_logit": 7.758132,
+    "calibration_pairs_above": 29,
+    "efficiency": 0.43892857142857145,
+    "efficiency_ci": [
+     0.42392857142857143,
+     0.45357142857142857
+    ],
+    "efficiency_ci_with_threshold": [
+     0.40464285714285714,
+     0.4657142857142857
+    ],
+    "threshold_ci": [
+     7.414658,
+     8.145696
+    ]
+   }
+  },
+  "early_mean": {
+   "calibration_background_pairs": 286800,
+   "evaluation_lensed_pairs": 2800,
+   "0.01": {
+    "threshold_logit": 2.178534,
+    "calibration_pairs_above": 2868,
+    "efficiency": 0.26535714285714285,
+    "efficiency_ci": [
+     0.24927678571428571,
+     0.2792857142857143
+    ],
+    "efficiency_ci_with_threshold": [
+     0.24392857142857144,
+     0.2842857142857143
+    ],
+    "threshold_ci": [
+     2.13743,
+     2.225468625
+    ]
+   },
+   "0.001": {
+    "threshold_logit": 3.319731,
+    "calibration_pairs_above": 287,
+    "efficiency": 0.08607142857142858,
+    "efficiency_ci": [
+     0.08071428571428571,
+     0.09107142857142857
+    ],
+    "efficiency_ci_with_threshold": [
+     0.0775,
+     0.09428571428571429
+    ],
+    "threshold_ci": [
+     3.241856,
+     3.432648
+    ]
+   },
+   "0.0001": {
+    "threshold_logit": 4.663484,
+    "calibration_pairs_above": 29,
+    "efficiency": 0.023571428571428573,
+    "efficiency_ci": [
+     0.019285714285714285,
+     0.027857142857142858
+    ],
+    "efficiency_ci_with_threshold": [
+     0.018571428571428572,
+     0.029642857142857144
+    ],
+    "threshold_ci": [
+     4.52837,
+     4.757964
+    ]
+   }
+  },
+  "early_mean_tdc": {
+   "calibration_background_pairs": 286800,
+   "evaluation_lensed_pairs": 2800,
+   "0.01": {
+    "threshold_logit": 2.765659,
+    "calibration_pairs_above": 2868,
+    "efficiency": 0.7603571428571428,
+    "efficiency_ci": [
+     0.7439285714285714,
+     0.7760714285714285
+    ],
+    "efficiency_ci_with_threshold": [
+     0.7432142857142857,
+     0.7764285714285715
+    ],
+    "threshold_ci": [
+     2.720691475,
+     2.814749
+    ]
+   },
+   "0.001": {
+    "threshold_logit": 5.132547,
+    "calibration_pairs_above": 287,
+    "efficiency": 0.5628571428571428,
+    "efficiency_ci": [
+     0.5467857142857143,
+     0.578580357142857
+    ],
+    "efficiency_ci_with_threshold": [
+     0.5457142857142857,
+     0.578580357142857
+    ],
+    "threshold_ci": [
+     5.080671,
+     5.184245
+    ]
+   },
+   "0.0001": {
+    "threshold_logit": 7.348075,
+    "calibration_pairs_above": 29,
+    "efficiency": 0.37642857142857145,
+    "efficiency_ci": [
+     0.3682142857142857,
+     0.38535714285714284
+    ],
+    "efficiency_ci_with_threshold": [
+     0.35464285714285715,
+     0.4064285714285714
+    ],
+    "threshold_ci": [
+     7.026723,
+     7.592845
+    ]
+   }
+  }
+ },
+ "pairs": {
+  "pi_mean-early_mean": {
+   "0.01": {
+    "difference": 0.19571428571428573,
+    "ci": [
+     0.1796428571428571,
+     0.21607142857142858
+    ],
+    "ci_with_threshold": [
+     0.16749999999999998,
+     0.22285714285714286
+    ]
+   },
+   "0.001": {
+    "difference": 0.12428571428571428,
+    "ci": [
+     0.11785714285714285,
+     0.13035714285714287
+    ],
+    "ci_with_threshold": [
+     0.115,
+     0.1375
+    ]
+   },
+   "0.0001": {
+    "difference": 0.07035714285714285,
+    "ci": [
+     0.06285714285714285,
+     0.07857142857142857
+    ],
+    "ci_with_threshold": [
+     0.05750000000000001,
+     0.08357142857142857
+    ]
+   }
+  },
+  "pi_mean_tdc-early_mean_tdc": {
+   "0.01": {
+    "difference": 0.062142857142857166,
+    "ci": [
+     0.051071428571428545,
+     0.07285714285714295
+    ],
+    "ci_with_threshold": [
+     0.049285714285714266,
+     0.0753571428571429
+    ]
+   },
+   "0.001": {
+    "difference": 0.05714285714285716,
+    "ci": [
+     0.048214285714285765,
+     0.06571428571428573
+    ],
+    "ci_with_threshold": [
+     0.041785714285714315,
+     0.06892857142857145
+    ]
+   },
+   "0.0001": {
+    "difference": 0.0625,
+    "ci": [
+     0.054285714285714326,
+     0.07
+    ],
+    "ci_with_threshold": [
+     0.02464285714285719,
+     0.08535714285714285
+    ]
+   }
+  }
+ },
+ "roc_intervals": {
+  "file": "threshold_bootstrap_uu_cal_means_roc.csv",
+  "replicates": 2000
+ }
+}
