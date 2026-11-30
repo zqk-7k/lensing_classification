@@ -1,0 +1,29 @@
+{
+  "status": "pass",
+  "seed": 20261126,
+  "blocks": 10,
+  "background": "unlensed-unlensed, unordered, distinct",
+  "background_per_partition": 100000,
+  "calibration_all_within_block_pairs": true,
+  "registered_manifests": "work_v3_ET3/manifests_nfwm",
+  "split_sha256": "255288bfc0ebc90b20109f23adfb8b27ae5fceb63be90fe24a0c73cba16b2c6f",
+  "products": {
+    "0228_nfw_calibration_pairs.csv.gz": {
+      "rows": 449997,
+      "positives": 1497,
+      "background": 448500,
+      "unlensed_events": 3000,
+      "within_block_pairs_available": 448500,
+      "sha256": "7acf073a58c34fad924be158e08d8ad64dd2072418ef3d69fd5f0fd37fdf2d97"
+    },
+    "0228_nfw_evaluation_pairs.csv.gz": {
+      "rows": 103493,
+      "positives": 3493,
+      "background": 100000,
+      "unlensed_events": 7000,
+      "within_block_pairs_available": 2446500,
+      "sha256": "46c51e69859487336828d1a227813c771fb6dcf2594254de8bda62f0b7391eaf"
+    }
+  },
+  "score_inspection": false
+}

@@ -1,0 +1,104 @@
+{
+  "root": "data_v3_ET3",
+  "family": "SIS",
+  "variant": "pi3A",
+  "output_root": "work_v3_ET3/runs",
+  "steps": 40000,
+  "batch": 128,
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "warmup": 500,
+  "kappa0": 2.0,
+  "curriculum_frac": 0.25,
+  "val_every": 1000,
+  "train_fraction": 0.8,
+  "seed": 43,
+  "device": "cuda:2",
+  "pretrained": "artifacts/pretrained/deit_tiny_distilled_patch16_224-b40b3cf7.pth",
+  "benchmark": 0,
+  "sign_mode": "event",
+  "run_tag": "",
+  "unlensed_pair_fraction": 0.0,
+  "variant_spec": {
+    "kind": "pi",
+    "n_det": "all",
+    "use_B": false,
+    "f_lo": null
+  },
+  "n_det_used": 3,
+  "fmin_hz": 5.0,
+  "n_train_lensed": 19902,
+  "n_val_lensed": 4976,
+  "n_train_unlensed": 25576,
+  "n_val_unlensed": 6395,
+  "n_val_pairs": 9952,
+  "parameters": 32811777,
+  "git_commit": "1c086187409cd31dc7ecd0f3e49c5989d1ea25d8",
+  "torch": "2.5.1+cu124",
+  "python": "3.12.12",
+  "generation_meta": {
+    "config": "ET",
+    "detectors": [
+      "ET1",
+      "ET2",
+      "ET3"
+    ],
+    "psd": {
+      "ET1": "ET_D_psd.txt",
+      "ET2": "ET_D_psd.txt",
+      "ET3": "ET_D_psd.txt"
+    },
+    "fmin_hz": 5.0,
+    "fs_A_hz": 2048,
+    "fs_B_hz": 128,
+    "band_B_hz": [
+      5.0,
+      64.0
+    ],
+    "frame_s": 128,
+    "tail_after_merger_s": 0.5,
+    "stored_A": 4608,
+    "stored_B": 8224,
+    "window_A": 4096,
+    "window_B": 8192,
+    "eval_offset_A": 256,
+    "eval_offset_B": 16,
+    "approximant": "IMRPhenomXPHM",
+    "reference_frequency_hz": 20.0,
+    "max_inspiral_s": 120.0,
+    "spins": "a ~ Beta(2,6); cos tilt: 0.66 N(1,1.5) truncated to [-1,1] + 0.34 U(-1,1); phi_12, phi_jl ~ U(0,2pi)",
+    "whitening": "X_k = h(f_k) sqrt(2 fs / S(f_k)) on [fmin, fs/2); sum x^2 = optimal S/N^2; noise unit variance per sample",
+    "storage": "float16 whitened noiseless signal (sig_*); 0228 also float16 noisy data (data_*) with noise seeds in the tables",
+    "optimal_SNR_arrays": "network optimal S/N over all detectors from fmin",
+    "selection": "ler detection (network S/N >= 8.0 from 20 Hz per image, two images); min delay 128 s; detector-frame total mass <= 800.0",
+    "pair_stats": {
+      "n_lensed_detectable_ET.json": {
+        "systems_in_json": 6000,
+        "fewer_than_two_detected_images": 0,
+        "excluded_overlapping_delay": 19,
+        "min_delay_s": 128,
+        "usable_pairs": 5981
+      },
+      "n_lensed_detectable_ET_v3extra.json": {
+        "systems_in_json": 24000,
+        "fewer_than_two_detected_images": 0,
+        "excluded_overlapping_delay": 60,
+        "min_delay_s": 128,
+        "usable_pairs": 23940
+      },
+      "excluded_heavy_detector_frame": 43
+    },
+    "assignment_seed": 20261108,
+    "roles": [
+      "0222"
+    ],
+    "image_time": "image 1 at its own ler arrival time (source time + t_offset_1); image 2 delay_s later",
+    "software": {
+      "python": "3.10.12",
+      "numpy": "2.2.6",
+      "bilby": "2.8.2",
+      "lal": "7.7.1"
+    },
+    "wall_s": 1317.2966420650482
+  }
+}

@@ -1,0 +1,49 @@
+{
+ "date_utc": "2026-11-27 11:19:54",
+ "what": "rows of type-II images: signal -> -signal; noisy data -> data - 2 signal (same noise); see PROTOCOL_V3.md, Addendum 16",
+ "pairs": 4990,
+ "image_types": {
+  "1-1": 809,
+  "1-2": 1874,
+  "1-3": 11,
+  "2-1": 1960,
+  "2-2": 138,
+  "2-3": 172,
+  "3-1": 3,
+  "3-2": 23
+ },
+ "type2_rows_image1": 2270,
+ "type2_rows_image2": 2035,
+ "alignment_check": {
+  "image1": {
+   "correlation_of_log_signal_energy_with_log_snr2": 0.9790613880952566,
+   "the_same_with_rows_shifted_by_one": -0.04354353072129333,
+   "median_energy_over_snr2": 0.5395261801944287
+  },
+  "image2": {
+   "correlation_of_log_signal_energy_with_log_snr2": 0.9745513618899351,
+   "the_same_with_rows_shifted_by_one": -0.03749792959936391,
+   "median_energy_over_snr2": 0.5406187367921067
+  }
+ },
+ "sha256_before": {
+  "sig_A_1.npy": "a3deb528f88f210cf07050c736089e07f674226f1ce2d82f89f82f2bbe47cd24",
+  "data_A_1.npy": "a9cf1b5b05cf4ace0860d3de06f26dac3a85e8f23f08364a96104c4ea4a7501e",
+  "sig_B_1.npy": "b63d653e853d8055c8b739fd7fdba8ad56460460f987e13b242246964861abcb",
+  "data_B_1.npy": "fa40c9b95c88684c9ecee8aeb9654ef5142bf02ad8fc659f81c36822d946cfef",
+  "sig_A_2.npy": "d1cc5c9d6843761b814237d6d5744b66f7aefcac64a7eb23f4e9e39c63f4f2d3",
+  "data_A_2.npy": "91df360a12d102a747c561ead5c48aac1115f4fadd5135893dd09b1611a3ba18",
+  "sig_B_2.npy": "8dd0e137f2434e8b01e834443d6034b36b0e39b45802be18ef2b16d787217988",
+  "data_B_2.npy": "9c76f8b005b8704919f5b6d2bddc63d0c54b60f5050cd0a0509ae84cec79052c"
+ },
+ "sha256_after": {
+  "sig_A_1.npy": "bac139579870e3aa5a35133fdb3f8e9a5847c9121fd5e7d1fa6db48dd129ae9a",
+  "data_A_1.npy": "d7c4998d19e3a039d0a69554d0ef25c07e6fb1496b37da258197fd96a74c576f",
+  "sig_B_1.npy": "15927da962e68c64ab0f9483daf14926604ec78e65a0b5e56c0a0a7afe419535",
+  "data_B_1.npy": "3558ba7d7adc77231170d4cc31adbc5df932d978f35ecdbf1b8debe31d3d1475",
+  "sig_A_2.npy": "1ffc340d2ec883c442649c73c7ab6d5a1242456547081c963ee0c4589321a502",
+  "data_A_2.npy": "2b19ea20e1e631ef7fddbb074b31ff3d532669f2c8a0030f3634be3030e34cf4",
+  "sig_B_2.npy": "f4d0e26e325a714feb5137bda96d2c71c47dc5239043565885fda50f0ff22d8c",
+  "data_B_2.npy": "1b430a464c6e8058e350002048e3a778da8f4a515f141d74a9c521e9f48c1be3"
+ }
+}

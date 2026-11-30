@@ -7,6 +7,7 @@
   "variant": "pi",
   "root": "data_v3_O4",
   "precision": "fp32",
+  "offset_jitter_seed": null,
   "counts": {
     "calibration_lensed_ids": 1200,
     "calibration_unlensed_ids": 2400,

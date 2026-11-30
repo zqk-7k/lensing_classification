@@ -1,0 +1,62 @@
+{
+  "purpose": "S/N-matched copy of the elliptical-NFW set: a common amplitude factor per pair",
+  "rule": "fainter-image network optimal S/N (from the low-frequency start) set to that of the galaxy pair of the same source",
+  "pairs": 4990,
+  "noise": "regenerated from the recorded seeds of the unscaled set",
+  "noise_seed_check_max_scaled_difference": 0.0024630541871921183,
+  "amplitude_factor_10_50_90": [
+    0.088,
+    0.225,
+    0.514
+  ],
+  "amplitude_factor_min_max": [
+    0.00894512360662331,
+    3.7425395521153075
+  ],
+  "fainter_snr_unscaled_10_50_90": [
+    40.679,
+    97.976,
+    256.96
+  ],
+  "fainter_snr_matched_10_50_90": [
+    12.693,
+    19.88,
+    45.169
+  ],
+  "fainter_snr_galaxy_same_sources_10_50_90": [
+    12.693,
+    19.88,
+    45.169
+  ],
+  "louder_snr_matched_10_50_90": [
+    14.862,
+    25.794,
+    61.726
+  ],
+  "louder_snr_galaxy_same_sources_10_50_90": [
+    18.538,
+    35.485,
+    79.472
+  ],
+  "stored_window_snr_over_meta_stream_A_image_1": 1.0000030709065026,
+  "scaled_columns": [
+    "snr_net20_select_1",
+    "snr_net20_select_2",
+    "snr_net_1",
+    "snr_net20_1",
+    "snr_best_det_1",
+    "snr_win_A_1",
+    "snr_win_B_1",
+    "snr_ET1_1",
+    "snr_ET2_1",
+    "snr_ET3_1",
+    "snr_net_2",
+    "snr_net20_2",
+    "snr_best_det_2",
+    "snr_win_A_2",
+    "snr_win_B_2",
+    "snr_ET1_2",
+    "snr_ET2_2",
+    "snr_ET3_2"
+  ]
+}

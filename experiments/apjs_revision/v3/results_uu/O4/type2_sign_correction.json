@@ -1,0 +1,45 @@
+{
+ "date_utc": "2026-11-27 11:20:30",
+ "what": "rows of type-II images: signal -> -signal; noisy data -> data - 2 signal (same noise); see PROTOCOL_V3.md, Addendum 16",
+ "pairs": 4000,
+ "image_types": {
+  "1-1": 322,
+  "1-2": 2341,
+  "2-1": 1323,
+  "2-2": 14
+ },
+ "type2_rows_image1": 1337,
+ "type2_rows_image2": 2355,
+ "alignment_check": {
+  "image1": {
+   "correlation_of_log_signal_energy_with_log_snr2": 0.9999713823069214,
+   "the_same_with_rows_shifted_by_one": 0.04239829663752793,
+   "median_energy_over_snr2": 0.9990474499167812
+  },
+  "image2": {
+   "correlation_of_log_signal_energy_with_log_snr2": 0.9999667731875037,
+   "the_same_with_rows_shifted_by_one": -0.00670045503216421,
+   "median_energy_over_snr2": 0.9990184734749488
+  }
+ },
+ "sha256_before": {
+  "sig_A_1.npy": "c795a4aa5b20579d072c3fe228a57b68befb762548a9fac555c1cb49b5c78ca5",
+  "data_A_1.npy": "aaa428cd9e98f12b5878591f0db7459a20fdca292146e139ff6a50b01a1decf9",
+  "sig_B_1.npy": "d7e93df7c897097721b979613a0dce7acbf321fd88295f5222facfda83127ede",
+  "data_B_1.npy": "ef69e9e39799a40e8c5c6521ed4999880c510f2f9c840068928eaf3005875542",
+  "sig_A_2.npy": "03cdf949ac2ee83eb85cb6db865d92e7265c750edfdf49bdb468d11cada417c0",
+  "data_A_2.npy": "33c6d6eb45340d9792178bc4c0c6d36c8501b7fc186603be9e377175dd52c70d",
+  "sig_B_2.npy": "2c34b889f9d452231def2e1922c97064bfe220f8142cef8b7746606624c96b5a",
+  "data_B_2.npy": "996b29a31b067c617ed8f5682b2569b5fc732d75cda1b2291cd95a0c0b3ee835"
+ },
+ "sha256_after": {
+  "sig_A_1.npy": "7f89cffb65b5737c1cf5d20bfcdc6d397ed16f98791ac66d27c4f48ee31acd22",
+  "data_A_1.npy": "1f6830041b64e43bda3aadf6b687580ef5625a73620b404bf99fc770a6666be4",
+  "sig_B_1.npy": "f415164d5676632bf9d8b0fb405de76e40f8ec2548f9ce5cfc0a27a49c392952",
+  "data_B_1.npy": "df8810850fb899ab086126b9939033165f32b5d2803fc22520a824bbde52b4f4",
+  "sig_A_2.npy": "c90b175a244af230dc5ccfe48bd4e4d01ab58ebe37af9a2e4ab9de0a9887b24a",
+  "data_A_2.npy": "65a8082beac69de749e2dee1c0c7611ca58a09fe3f144dea09eacc0a23b87fab",
+  "sig_B_2.npy": "4cb3f21b0a74e2a349d3b03693bd508eadc4ec4d6e85ebb6bb93dd922183b2f7",
+  "data_B_2.npy": "e670913ef3c40769d54a580b91f2c6c801813fb749bbca60fc8a1b7d0f438e3f"
+ }
+}

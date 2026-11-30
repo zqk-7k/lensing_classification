@@ -1,0 +1,25 @@
+{
+  "run_dir": "work_v3_O4/runs/pi3A_seed42",
+  "checkpoint": "best.pt",
+  "checkpoint_step": 39000,
+  "val_auc": 0.9700621033144314,
+  "checkpoint_sha256": "3c319b32ff1bb56c5be3d47c34cf3b2307fec9f4c34678403df33451272dd9b5",
+  "variant": "pi3A",
+  "root": "data_v3_O4",
+  "precision": "fp32",
+  "offset_jitter_seed": null,
+  "counts": {
+    "calibration_lensed_ids": 1200,
+    "calibration_unlensed_ids": 2400,
+    "calibration_pos": 1200,
+    "calibration_uu": 2878800,
+    "calibration_ll": 2878800,
+    "calibration_lu": 5760000,
+    "evaluation_lensed_ids": 2800,
+    "evaluation_unlensed_ids": 5600,
+    "evaluation_pos": 2800,
+    "evaluation_uu": 15677200,
+    "evaluation_ll": 15677200,
+    "evaluation_lu": 31360000
+  }
+}

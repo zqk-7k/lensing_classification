@@ -1,0 +1,158 @@
+{
+ "scores": "work_v3_ET3/allpairs/pi_sp_allpairs_0228_sis.npz",
+ "statistic": "logit + time-delay log ratio (T from the searched catalog)",
+ "counts": {
+  "calibration_unlensed_pairs": 4498500,
+  "evaluation_unlensed_pairs": 24496500,
+  "evaluation_lensed_pairs": 3500,
+  "evaluation_lensed_lensed_pairs": 24493000,
+  "evaluation_lensed_unlensed_pairs": 49000000
+ },
+ "auc_vs_unlensed_pairs": 0.9957287539036189,
+ "operating_points": {
+  "0.01": {
+   "threshold_logit": 3.8503241539001465,
+   "calibration_pairs_above": 44985,
+   "efficiency": 0.862,
+   "efficiency_ci": [
+    0.8571428571428571,
+    0.866
+   ],
+   "efficiency_ci_with_threshold": [
+    0.8562857142857143,
+    0.8685714285714285
+   ],
+   "threshold_ci": [
+    3.7977509796619415,
+    3.898050755262375
+   ],
+   "achieved_fpp": 0.009569285408119528,
+   "evaluation_pairs_above": 234414,
+   "fpp_ci": [
+    0.009336371831875521,
+    0.009827955760052584
+   ],
+   "fpp_lensed_lensed": 0.007238027191442453,
+   "fpp_lensed_unlensed": 0.007194795918367347
+  },
+  "0.001": {
+   "threshold_logit": 6.240755081176758,
+   "calibration_pairs_above": 4499,
+   "efficiency": 0.506,
+   "efficiency_ci": [
+    0.49457142857142855,
+    0.5177142857142857
+   ],
+   "efficiency_ci_with_threshold": [
+    0.48914285714285716,
+    0.5214285714285715
+   ],
+   "threshold_ci": [
+    6.1831560134887695,
+    6.292943000793457
+   ],
+   "achieved_fpp": 0.0009521768415896148,
+   "evaluation_pairs_above": 23325,
+   "fpp_ci": [
+    0.0009301841342424366,
+    0.0009777895725309271
+   ],
+   "fpp_lensed_lensed": 0.000989017270240477,
+   "fpp_lensed_unlensed": 0.0008529183673469388
+  },
+  "0.0001": {
+   "threshold_logit": 7.831925392150879,
+   "calibration_pairs_above": 450,
+   "efficiency": 0.2337142857142857,
+   "efficiency_ci": [
+    0.22142857142857142,
+    0.24771428571428572
+   ],
+   "efficiency_ci_with_threshold": [
+    0.20942857142857144,
+    0.252
+   ],
+   "threshold_ci": [
+    7.7210693359375,
+    7.984590077400207
+   ],
+   "achieved_fpp": 8.948217092237667e-05,
+   "evaluation_pairs_above": 2192,
+   "fpp_ci": [
+    8.341092375091063e-05,
+    9.549680898928661e-05
+   ],
+   "fpp_lensed_lensed": 0.0001181153799044625,
+   "fpp_lensed_unlensed": 9.230612244897959e-05
+  },
+  "1e-05": {
+   "threshold_logit": 9.163978576660156,
+   "calibration_pairs_above": 45,
+   "efficiency": 0.10257142857142858,
+   "efficiency_ci": [
+    0.09171428571428572,
+    0.11314285714285714
+   ],
+   "efficiency_ci_with_threshold": [
+    0.08457142857142858,
+    0.11771428571428572
+   ],
+   "threshold_ci": [
+    9.033864974975586,
+    9.354803085327148
+   ],
+   "achieved_fpp": 8.368542444839059e-06,
+   "evaluation_pairs_above": 205,
+   "fpp_ci": [
+    6.7366186257298e-06,
+    1.0412045471661052e-05
+   ],
+   "fpp_lensed_lensed": 1.06969338178255e-05,
+   "fpp_lensed_unlensed": 8.938775510204082e-06
+  }
+ },
+ "fixed_efficiency": {
+  "0.5": {
+   "threshold_logit": 6.223720073699951,
+   "efficiency": 0.5091428571428571,
+   "fpp": 0.0009727103871981712,
+   "fpp_lensed_lensed": 0.0010083697382925734,
+   "fpp_lensed_unlensed": 0.0008706326530612244
+  },
+  "0.8": {
+   "threshold_logit": 4.459041595458984,
+   "efficiency": 0.7974285714285714,
+   "fpp": 0.006003918927193681,
+   "fpp_lensed_lensed": 0.004902829379822807,
+   "fpp_lensed_unlensed": 0.00468930612244898
+  },
+  "0.9": {
+   "threshold_logit": 3.4311413764953613,
+   "efficiency": 0.9,
+   "fpp": 0.012645071744943155,
+   "fpp_lensed_lensed": 0.009107949209978362,
+   "fpp_lensed_unlensed": 0.009292918367346938
+  },
+  "0.95": {
+   "threshold_logit": 2.456592559814453,
+   "efficiency": 0.9562857142857143,
+   "fpp": 0.021450043883820137,
+   "fpp_lensed_lensed": 0.013963377291471032,
+   "fpp_lensed_unlensed": 0.015066836734693877
+  },
+  "0.99": {
+   "threshold_logit": 0.5369237065315247,
+   "efficiency": 0.992,
+   "fpp": 0.04220819300716429,
+   "fpp_lensed_lensed": 0.02423349528436696,
+   "fpp_lensed_unlensed": 0.02822816326530612
+  }
+ },
+ "bootstrap_replicates": 10000,
+ "seed": 20261126,
+ "roc_intervals": {
+  "file": "pi_sp_tdc_roc_intervals.csv",
+  "replicates": 2000,
+  "note": "efficiency at 41 target false-positive probabilities with 95 % intervals that include the threshold uncertainty"
+ }
+}

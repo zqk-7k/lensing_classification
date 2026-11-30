@@ -1,0 +1,25 @@
+{
+  "run_dir": "work_v3_ET3/runs/pi_sp_seed42",
+  "checkpoint": "best.pt",
+  "checkpoint_step": 40000,
+  "val_auc": 0.9959419158908097,
+  "checkpoint_sha256": "31dbe1744621699c02e665efdb4061baf8807aaae07865b4a48646de20c892d7",
+  "variant": "pi",
+  "root": "data_v3_ET2",
+  "precision": "fp32",
+  "offset_jitter_seed": null,
+  "counts": {
+    "calibration_lensed_ids": 1500,
+    "calibration_unlensed_ids": 3000,
+    "calibration_pos": 1500,
+    "calibration_uu": 4498500,
+    "calibration_ll": 4498500,
+    "calibration_lu": 9000000,
+    "evaluation_lensed_ids": 3500,
+    "evaluation_unlensed_ids": 7000,
+    "evaluation_pos": 3500,
+    "evaluation_uu": 24496500,
+    "evaluation_ll": 24496500,
+    "evaluation_lu": 49000000
+  }
+}
